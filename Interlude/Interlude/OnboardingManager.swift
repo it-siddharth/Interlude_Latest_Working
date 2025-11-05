@@ -1,0 +1,145 @@
+//
+//  OnboardingManager.swift
+//  Interlude
+//
+//  Manages onboarding state and user preferences
+//
+
+import Foundation
+import UserNotifications
+
+@Observable
+class OnboardingManager {
+    static let shared = OnboardingManager()
+    
+    private let hasCompletedKey = "hasCompletedOnboarding"
+    private let usernameKey = "userUsername"
+    private let dailyNotificationIdentifier = "interlude.dailyReminder"
+    private let testNotificationIdentifier = "interlude.testReminder"
+    
+    var hasCompletedOnboarding: Bool {
+        get {
+            UserDefaults.standard.bool(forKey: hasCompletedKey)
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: hasCompletedKey)
+        }
+    }
+    
+    var username: String {
+        get {
+            UserDefaults.standard.string(forKey: usernameKey) ?? ""
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: usernameKey)
+        }
+    }
+    
+    private init() {
+        UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
+    }
+    
+    func completeOnboarding() {
+        hasCompletedOnboarding = true
+    }
+    
+    func resetOnboarding() {
+        hasCompletedOnboarding = false
+    }
+    
+    func requestNotificationPermission(completion: @escaping (Bool) -> Void) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] granted, error in
+            if let error {
+                print("[Notifications] Authorization error: \(error.localizedDescription)")
+            }
+            if granted {
+                self?.scheduleDailyReminder()
+            } else {
+                self?.clearDailyReminder()
+            }
+            DispatchQueue.main.async {
+                completion(granted)
+            }
+        }
+    }
+    
+    func scheduleDailyReminder() {
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { [weak self] settings in
+            guard let self else { return }
+            guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional || settings.authorizationStatus == .ephemeral else {
+                return
+            }
+            center.removePendingNotificationRequests(withIdentifiers: [self.dailyNotificationIdentifier])
+            let content = UNMutableNotificationContent()
+            content.title = "Interlude"
+            content.body = "It's 9:00 AM in Pacific Time. Come draw with us."
+            content.sound = .default
+            
+            var components = DateComponents()
+            components.hour = 9
+            components.minute = 0
+            components.timeZone = TimeZone(identifier: "America/Los_Angeles")
+            
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+            let request = UNNotificationRequest(identifier: self.dailyNotificationIdentifier, content: content, trigger: trigger)
+            center.add(request) { error in
+                if let error {
+                    print("[Notifications] Scheduling error: \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+    
+    func clearDailyReminder() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [dailyNotificationIdentifier])
+    }
+    
+    func forceSendTestNotification() {
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { [weak self] settings in
+            guard let self else { return }
+            switch settings.authorizationStatus {
+            case .authorized, .provisional, .ephemeral:
+                break
+            case .notDetermined:
+                DispatchQueue.main.async {
+                    self.requestNotificationPermission { granted in
+                        if granted {
+                            self.forceSendTestNotification()
+                        }
+                    }
+                }
+                return
+            case .denied:
+                print("[Notifications] Cannot send test notification without permission.")
+                return
+            @unknown default:
+                return
+            }
+            center.removePendingNotificationRequests(withIdentifiers: [self.testNotificationIdentifier])
+            let content = UNMutableNotificationContent()
+            content.title = "Interlude (Test)"
+            content.body = "Here's your test notification."
+            content.sound = .default
+            let request = UNNotificationRequest(identifier: self.testNotificationIdentifier, content: content, trigger: nil)
+            center.add(request) { error in
+                if let error {
+                    print("[Notifications] Test notification error: \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+}
+
+final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotificationDelegate()
+    private override init() {
+        super.init()
+    }
+    
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+}
+
