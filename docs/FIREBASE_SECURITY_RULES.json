@@ -1,0 +1,56 @@
+{
+  "rules": {
+    "interlude": {
+      "users": {
+        "$uid": {
+          ".read": true,
+          ".write": "$uid === auth.uid",
+          ".validate": "newData.hasChildren(['username', 'color', 'isDrawing', 'lastSeen'])",
+          "username": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+          },
+          "color": {
+            ".validate": "newData.isString() && newData.val().matches(/^#[0-9A-Fa-f]{6}$/)"
+          },
+          "isDrawing": {
+            ".validate": "newData.isBoolean()"
+          },
+          "lastSeen": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "trails": {
+        "$uid": {
+          ".read": true,
+          ".write": "$uid === auth.uid",
+          "points": {
+            ".validate": "newData.isString() || (newData.hasChildren() && newData.val().length <= 100)",
+            "$pointIndex": {
+              ".validate": "newData.hasChildren(['x', 'y', 't'])",
+              "x": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              },
+              "y": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              },
+              "t": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      },
+      "$other": {
+        ".validate": false
+      }
+    }
+  }
+}
+

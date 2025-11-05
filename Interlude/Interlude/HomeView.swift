@@ -2,7 +2,7 @@
 //  HomeView.swift
 //  Interlude
 //
-//  Main home page with mesh gradient background and text overlay
+//  Main home page with real-time collaborative drawing
 //
 
 import SwiftUI
@@ -11,12 +11,30 @@ struct HomeView: View {
     @State private var showSettings = false
     @State private var audioManager = AudioManager.shared
     @State private var colorTheme = ColorThemeManager()
+    @State private var firebaseManager = FirebaseManager.shared
+    @State private var trailSync = TrailSyncManager()
+    @State private var presence = UserPresenceManager()
+    @State private var collisionDetector = CollisionDetector()
     
     var body: some View {
         ZStack {
-            // Background mesh gradient
-            MeshGradientView(colorTheme: colorTheme, showSettings: $showSettings)
+            // Drawing canvas with real-time collaboration
+            if firebaseManager.isAuthenticated, let userId = firebaseManager.currentUserId {
+                DrawingCanvasView(
+                    trailSync: trailSync,
+                    presence: presence,
+                    collisionDetector: collisionDetector,
+                    userId: userId,
+                    userColor: colorTheme.foregroundColor,
+                    colorTheme: colorTheme,
+                    showSettings: $showSettings
+                )
                 .ignoresSafeArea()
+            } else {
+                // Fallback: Show static mesh gradient while authenticating
+                MeshGradientView(colorTheme: colorTheme, showSettings: $showSettings)
+                    .ignoresSafeArea()
+            }
             
             // Top CTAs
             VStack {
@@ -49,6 +67,19 @@ struct HomeView: View {
                 }
                 .padding(.top, 65)
                 
+                // Active users presence indicator
+                if !showSettings && !presence.activeUsers.isEmpty {
+                    Text(presence.getPresenceText())
+                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                        .foregroundColor(colorTheme.foregroundColor)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 12)
+                        .background(.ultraThinMaterial)
+                        .cornerRadius(20)
+                        .padding(.top, 20)
+                        .transition(.opacity)
+                }
+                
                 Spacer()
             }
             
@@ -62,15 +93,15 @@ struct HomeView: View {
                         .fill(colorTheme.foregroundColor)
                         .frame(width: 15, height: 15)
                     
-                    // Main heading
-                    Text("You are here.")
+                    // Main heading - dynamic based on presence
+                    Text(presence.activeUsers.isEmpty ? "You are here." : "We are here.")
                         .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
                         .tracking(-2.04) // -6% letter spacing
                         .foregroundColor(colorTheme.foregroundColor)
                         .multilineTextAlignment(.center)
                     
-                    // Subtitle
-                    Text("WHILE WE WAIT FOR OTHERS, LET'S TAKE A DEEP BREATH.")
+                    // Subtitle - dynamic based on presence
+                    Text(presence.activeUsers.isEmpty ? "WHILE WE WAIT FOR OTHERS, LET'S TAKE A DEEP BREATH." : "DRAW WHAT YOU FEEL. CONNECT WITH OTHERS.")
                         .font(Font.custom("IBMPlexMono-Medium", size: 16, relativeTo: .caption))
                         .tracking(0) // 0% letter spacing
                         .foregroundColor(colorTheme.foregroundColor)
@@ -83,9 +114,37 @@ struct HomeView: View {
                 .padding(.horizontal)
                 .transition(.opacity)
             }
+            
+            // Connection status indicator
+            if !firebaseManager.isConnected {
+                VStack {
+                    Spacer()
+                    HStack {
+                        Image(systemName: "wifi.slash")
+                            .font(.system(size: 12))
+                        Text("Reconnecting...")
+                            .font(Font.custom("IBMPlexMono-Medium", size: 12, relativeTo: .caption))
+                    }
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(Color.red.opacity(0.8))
+                    .cornerRadius(20)
+                    .padding(.bottom, 120)
+                }
+            }
         }
         .onAppear {
             audioManager.play()
+            
+            // Start observing presence if authenticated
+            if let userId = firebaseManager.currentUserId {
+                trailSync.startBroadcasting(userId: userId)
+                presence.startObserving(excludeUserId: userId)
+            }
+        }
+        .onDisappear {
+            presence.stopObserving()
         }
     }
 }
