@@ -1,0 +1,176 @@
+//
+//  CollisionDetector.swift
+//  Interlude
+//
+//  Client-side haptic collision detection with spatial hashing
+//
+
+import Foundation
+import UIKit
+import SwiftUI
+
+class CollisionDetector {
+    
+    // MARK: - Properties
+    
+    private var lastHapticTimes: [String: Date] = [:] // userId -> last haptic time
+    private let hapticDebounceInterval: TimeInterval = 0.5 // 500ms
+    private let collisionThreshold: CGFloat = 30.0 // points
+    
+    private let hapticGenerator = UIImpactFeedbackGenerator(style: .medium)
+    
+    // Spatial hashing grid
+    private let gridSize: Int = 10 // 10x10 grid
+    private var spatialGrid: [Int: Set<TrailPointWithUser>] = [:]
+    
+    // MARK: - Initialization
+    
+    init() {
+        hapticGenerator.prepare()
+    }
+    
+    // MARK: - Collision Detection
+    
+    func checkCollisions(
+        localPoint: CGPoint,
+        remoteTrails: [String: [TrailPoint]],
+        screenSize: CGSize
+    ) -> [String] {
+        var collidingUsers: [String] = []
+        let now = Date()
+        
+        // Build spatial hash grid for efficient collision detection
+        buildSpatialGrid(remoteTrails: remoteTrails, screenSize: screenSize)
+        
+        // Get grid cell for local point
+        let cellIndex = getCellIndex(point: localPoint, screenSize: screenSize)
+        
+        // Check collisions in current cell and adjacent cells
+        let adjacentCells = getAdjacentCells(cellIndex: cellIndex)
+        
+        for cell in adjacentCells {
+            guard let pointsInCell = spatialGrid[cell] else { continue }
+            
+            for trailPointWithUser in pointsInCell {
+                let userId = trailPointWithUser.userId
+                
+                // Check debounce
+                if let lastHaptic = lastHapticTimes[userId],
+                   now.timeIntervalSince(lastHaptic) < hapticDebounceInterval {
+                    continue
+                }
+                
+                let remotePoint = trailPointWithUser.screenPoint
+                let distance = localPoint.distance(to: remotePoint)
+                
+                if distance < collisionThreshold {
+                    if !collidingUsers.contains(userId) {
+                        collidingUsers.append(userId)
+                        lastHapticTimes[userId] = now
+                    }
+                    break // Only count once per user per check
+                }
+            }
+        }
+        
+        // Trigger haptic if collisions detected
+        if !collidingUsers.isEmpty {
+            triggerHaptic()
+        }
+        
+        return collidingUsers
+    }
+    
+    // MARK: - Spatial Hashing
+    
+    private func buildSpatialGrid(remoteTrails: [String: [TrailPoint]], screenSize: CGSize) {
+        spatialGrid.removeAll()
+        
+        for (userId, trailPoints) in remoteTrails {
+            for trailPoint in trailPoints {
+                let screenPoint = CGPoint(
+                    x: CGFloat(trailPoint.x) * screenSize.width,
+                    y: CGFloat(trailPoint.y) * screenSize.height
+                )
+                
+                let cellIndex = getCellIndex(point: screenPoint, screenSize: screenSize)
+                
+                let pointWithUser = TrailPointWithUser(
+                    userId: userId,
+                    screenPoint: screenPoint,
+                    trailPoint: trailPoint
+                )
+                
+                if spatialGrid[cellIndex] == nil {
+                    spatialGrid[cellIndex] = Set()
+                }
+                spatialGrid[cellIndex]?.insert(pointWithUser)
+            }
+        }
+    }
+    
+    private func getCellIndex(point: CGPoint, screenSize: CGSize) -> Int {
+        let cellWidth = screenSize.width / CGFloat(gridSize)
+        let cellHeight = screenSize.height / CGFloat(gridSize)
+        
+        let col = min(Int(point.x / cellWidth), gridSize - 1)
+        let row = min(Int(point.y / cellHeight), gridSize - 1)
+        
+        return row * gridSize + col
+    }
+    
+    private func getAdjacentCells(cellIndex: Int) -> [Int] {
+        let row = cellIndex / gridSize
+        let col = cellIndex % gridSize
+        
+        var cells: [Int] = [cellIndex]
+        
+        // Add adjacent cells (8 neighbors + current cell)
+        for dr in -1...1 {
+            for dc in -1...1 {
+                if dr == 0 && dc == 0 { continue } // Skip current cell (already added)
+                
+                let newRow = row + dr
+                let newCol = col + dc
+                
+                if newRow >= 0 && newRow < gridSize && newCol >= 0 && newCol < gridSize {
+                    cells.append(newRow * gridSize + newCol)
+                }
+            }
+        }
+        
+        return cells
+    }
+    
+    // MARK: - Haptic Feedback
+    
+    private func triggerHaptic() {
+        hapticGenerator.impactOccurred()
+        hapticGenerator.prepare() // Prepare for next haptic
+    }
+    
+    // MARK: - Cleanup
+    
+    func cleanup() {
+        lastHapticTimes.removeAll()
+        spatialGrid.removeAll()
+    }
+}
+
+// MARK: - Helper Struct
+
+private struct TrailPointWithUser: Hashable {
+    let userId: String
+    let screenPoint: CGPoint
+    let trailPoint: TrailPoint
+    
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(userId)
+        hasher.combine(trailPoint.id)
+    }
+    
+    static func == (lhs: TrailPointWithUser, rhs: TrailPointWithUser) -> Bool {
+        return lhs.userId == rhs.userId && lhs.trailPoint.id == rhs.trailPoint.id
+    }
+}
+

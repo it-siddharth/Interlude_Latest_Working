@@ -41,6 +41,19 @@ class OnboardingManager {
     
     func completeOnboarding() {
         hasCompletedOnboarding = true
+        
+        // Trigger Firebase authentication with username
+        let firebaseManager = FirebaseManager.shared
+        firebaseManager.authenticateAnonymously(username: username) { result in
+            switch result {
+            case .success(let userId):
+                print("✅ Firebase authenticated successfully: \(userId)")
+            case .failure(let error):
+                print("❌ Firebase authentication failed: \(error.localizedDescription)")
+                // Note: We still complete onboarding even if Firebase fails
+                // User can retry on next app launch
+            }
+        }
     }
     
     func resetOnboarding() {

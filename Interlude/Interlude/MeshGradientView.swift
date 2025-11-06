@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct MeshGradientView: View {
     @State private var startTime = Date()
