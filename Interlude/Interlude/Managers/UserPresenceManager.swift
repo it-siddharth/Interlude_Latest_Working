@@ -14,8 +14,8 @@ class UserPresenceManager {
     
     // MARK: - Properties
     
-    private var database: DatabaseReference
-    private var usersRef: DatabaseReference
+    private var database: DatabaseReference?
+    private var usersRef: DatabaseReference?
     
     var activeUsers: [RemoteUser] = []
     
@@ -24,13 +24,16 @@ class UserPresenceManager {
     // MARK: - Initialization
     
     init() {
+        // Initialize Firebase references
         self.database = Database.database().reference()
-        self.usersRef = database.child("interlude/users")
+        self.usersRef = database?.child("interlude/users")
     }
     
     // MARK: - Observe Users
     
     func startObserving(excludeUserId: String?) {
+        guard let usersRef = usersRef else { return }
+        
         usersRef.observe(.childAdded) { [weak self] snapshot in
             self?.handleUserUpdate(snapshot: snapshot, excludeUserId: excludeUserId)
         }
@@ -123,10 +126,30 @@ class UserPresenceManager {
         }
     }
     
+    func getBottomStatusText(isConnected: Bool = true) -> String {
+        // Show connecting status if offline
+        if !isConnected {
+            return "• CONNECTING..."
+        }
+        
+        let count = activeUsers.count
+        if count == 0 {
+            return "• ONLINE"
+        } else if count == 1 {
+            return "• \(activeUsers[0].username.uppercased()) IS ALSO HERE"
+        } else if count == 2 {
+            return "• \(activeUsers[0].username.uppercased()) & \(activeUsers[1].username.uppercased()) ARE ALSO HERE"
+        } else {
+            let firstTwo = activeUsers.prefix(2).map { $0.username.uppercased() }
+            let remaining = count - 2
+            return "• \(firstTwo[0]), \(firstTwo[1]) +\(remaining) HUMANS HERE"
+        }
+    }
+    
     // MARK: - Cleanup
     
     func stopObserving() {
-        usersRef.removeAllObservers()
+        usersRef?.removeAllObservers()
         print("🔌 Stopped observing user presence")
     }
     
@@ -134,4 +157,3 @@ class UserPresenceManager {
         stopObserving()
     }
 }
-

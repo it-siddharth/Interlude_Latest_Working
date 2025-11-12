@@ -25,13 +25,11 @@ struct ContentView: View {
             .fullScreenCover(isPresented: $showOnboarding) {
                 OnboardingView()
             }
-            // MARK: - Onboarding disabled during development
-            // Uncomment below to enable onboarding on first launch
-            // .onAppear {
-            //     if !onboardingManager.hasCompletedOnboarding {
-            //         showOnboarding = true
-            //     }
-            // }
+            .onAppear {
+                if !onboardingManager.hasCompletedOnboarding {
+                    showOnboarding = true
+                }
+            }
     }
 }
 

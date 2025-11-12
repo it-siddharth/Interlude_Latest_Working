@@ -28,6 +28,14 @@ struct EffectsPlaygroundView: View {
     @State private var trailBlur: CGFloat = 15.0
     @State private var noiseIntensity: CGFloat = 0.15
     
+    // Audio controls
+    @State private var audioEngine = MeditativeAudioEngine()
+    @State private var showAudioControls: Bool = false
+    @State private var lastTouchTime: TimeInterval = 0
+    
+    // UI visibility
+    @State private var showEffectControls: Bool = false
+    
     var body: some View {
         TimelineView(.animation) { context in
             GeometryReader { geometry in
@@ -76,6 +84,7 @@ struct EffectsPlaygroundView: View {
                         HStack {
                             // Close button
                             Button(action: {
+                                audioEngine.stop()
                                 dismiss()
                             }) {
                                 Image(systemName: "xmark.circle.fill")
@@ -87,90 +96,240 @@ struct EffectsPlaygroundView: View {
                             .padding(.leading, 20)
                             
                             Spacer()
+                            
+                            // Controls toggle buttons
+                            HStack(spacing: 12) {
+                                // Effect controls toggle
+                                Button(action: {
+                                    withAnimation {
+                                        showEffectControls.toggle()
+                                        if showEffectControls {
+                                            showAudioControls = false
+                                        }
+                                    }
+                                }) {
+                                    Image(systemName: showEffectControls ? "slider.horizontal.3" : "eye")
+                                        .font(.system(size: 20))
+                                        .foregroundColor(.white)
+                                        .frame(width: 44, height: 44)
+                                        .background(Circle().fill(.ultraThinMaterial))
+                                }
+                                
+                                // Audio controls toggle
+                                Button(action: {
+                                    withAnimation {
+                                        showAudioControls.toggle()
+                                        if showAudioControls {
+                                            showEffectControls = false
+                                        }
+                                    }
+                                }) {
+                                    Image(systemName: showAudioControls ? "music.note.list" : "music.note")
+                                        .font(.system(size: 20))
+                                        .foregroundColor(.white)
+                                        .frame(width: 44, height: 44)
+                                        .background(Circle().fill(.ultraThinMaterial))
+                                }
+                            }
+                            .padding(.trailing, 20)
                         }
                         .padding(.top, 50)
                         
                         Spacer()
                         
-                        // Controls at bottom
-                        VStack(spacing: 15) {
-                            // Effect picker
-                            VStack(spacing: 8) {
-                                Text("Effect Type")
-                                    .font(.caption)
-                                    .foregroundColor(.white.opacity(0.8))
-                                
-                                Picker("Effect", selection: $selectedEffect) {
-                                    ForEach(EffectType.allCases, id: \.self) { effect in
-                                        Text(effect.rawValue).tag(effect)
+                        // Controls at bottom (only show when toggled)
+                        if showAudioControls || showEffectControls {
+                            VStack(spacing: 12) {
+                                // Audio Controls
+                                if showAudioControls {
+                                VStack(spacing: 12) {
+                                    HStack {
+                                        Text("Meditative Audio")
+                                            .font(.headline)
+                                            .foregroundColor(.white)
+                                        Spacer()
+                                        Button(action: {
+                                            if audioEngine.isPlaying {
+                                                audioEngine.pause()
+                                            } else {
+                                                audioEngine.play()
+                                            }
+                                        }) {
+                                            Image(systemName: audioEngine.isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                                                .font(.system(size: 32))
+                                                .foregroundColor(.white)
+                                        }
+                                    }
+                                    
+                                    // Audio mode picker
+                                    VStack(spacing: 8) {
+                                        Text("Mode")
+                                            .font(.caption)
+                                            .foregroundColor(.white.opacity(0.8))
+                                        
+                                        Picker("Audio Mode", selection: $audioEngine.currentMode) {
+                                            ForEach(MeditativeAudioMode.allCases, id: \.self) { mode in
+                                                Text(mode.rawValue).tag(mode)
+                                            }
+                                        }
+                                        .pickerStyle(.menu)
+                                        .tint(.white)
+                                    }
+                                    
+                                    // Master volume
+                                    HStack {
+                                        Image(systemName: "speaker.wave.2")
+                                            .foregroundColor(.white.opacity(0.7))
+                                            .frame(width: 20)
+                                        Text("Master: \(String(format: "%.0f", audioEngine.masterVolume * 100))%")
+                                            .foregroundColor(.white)
+                                            .font(.subheadline)
+                                        Spacer()
+                                    }
+                                    
+                                    Slider(value: Binding(
+                                        get: { Double(audioEngine.masterVolume) },
+                                        set: { audioEngine.masterVolume = Float($0) }
+                                    ), in: 0.0...1.0)
+                                    .tint(.white.opacity(0.8))
+                                    
+                                    // Layer volumes (when applicable)
+                                    if audioEngine.currentMode == .ambientPads || audioEngine.currentMode == .dynamicGenerative {
+                                        HStack {
+                                            Image(systemName: "waveform")
+                                                .foregroundColor(.white.opacity(0.7))
+                                                .frame(width: 20)
+                                            Text("Drone: \(String(format: "%.0f", audioEngine.droneVolume * 100))%")
+                                                .foregroundColor(.white)
+                                                .font(.subheadline)
+                                            Spacer()
+                                        }
+                                        
+                                        Slider(value: Binding(
+                                            get: { Double(audioEngine.droneVolume) },
+                                            set: { audioEngine.droneVolume = Float($0) }
+                                        ), in: 0.0...1.0)
+                                        .tint(.white.opacity(0.8))
+                                        
+                                        HStack {
+                                            Image(systemName: "waveform.path")
+                                                .foregroundColor(.white.opacity(0.7))
+                                                .frame(width: 20)
+                                            Text("Pads: \(String(format: "%.0f", audioEngine.padsVolume * 100))%")
+                                                .foregroundColor(.white)
+                                                .font(.subheadline)
+                                            Spacer()
+                                        }
+                                        
+                                        Slider(value: Binding(
+                                            get: { Double(audioEngine.padsVolume) },
+                                            set: { audioEngine.padsVolume = Float($0) }
+                                        ), in: 0.0...1.0)
+                                        .tint(.white.opacity(0.8))
+                                    }
+                                    
+                                    // Dynamic response toggle
+                                    HStack {
+                                        Image(systemName: "hand.tap")
+                                            .foregroundColor(.white.opacity(0.7))
+                                            .frame(width: 20)
+                                        Text("Touch Response")
+                                            .foregroundColor(.white)
+                                            .font(.subheadline)
+                                        Spacer()
+                                        Toggle("", isOn: $audioEngine.dynamicResponseEnabled)
+                                            .labelsHidden()
+                                            .tint(.white.opacity(0.8))
                                     }
                                 }
-                                .pickerStyle(.menu)
-                                .tint(.white)
                                 .padding(.horizontal, 20)
-                                .padding(.vertical, 10)
+                                .padding(.vertical, 15)
                                 .background(
                                     RoundedRectangle(cornerRadius: 12)
                                         .fill(.ultraThinMaterial)
                                 )
-                            }
-                            
-                            // Trail parameters
-                            VStack(spacing: 12) {
-                                HStack {
-                                    Image(systemName: "circle.fill")
-                                        .foregroundColor(.white.opacity(0.7))
-                                        .frame(width: 20)
-                                    Text("Size: \(String(format: "%.0f", trailSize))")
-                                        .foregroundColor(.white)
-                                        .font(.subheadline)
-                                    Spacer()
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
                                 }
                                 
-                                Slider(value: $trailSize, in: 20.0...120.0)
-                                    .tint(.white.opacity(0.8))
-                                
-                                HStack {
-                                    Image(systemName: "aqi.medium")
-                                        .foregroundColor(.white.opacity(0.7))
-                                        .frame(width: 20)
-                                    Text("Blur: \(String(format: "%.0f", trailBlur))")
-                                        .foregroundColor(.white)
-                                        .font(.subheadline)
-                                    Spacer()
+                                // Effect Controls
+                                if showEffectControls {
+                                    VStack(spacing: 10) {
+                                        // Compact effect picker
+                                        HStack {
+                                            Text("Effect")
+                                                .font(.subheadline)
+                                                .foregroundColor(.white)
+                                            Spacer()
+                                            Picker("Effect", selection: $selectedEffect) {
+                                                ForEach(EffectType.allCases, id: \.self) { effect in
+                                                    Text(effect.rawValue).tag(effect)
+                                                }
+                                            }
+                                            .pickerStyle(.menu)
+                                            .tint(.white)
+                                        }
+                                        
+                                        Divider()
+                                            .background(Color.white.opacity(0.3))
+                                        
+                                        // Compact trail size
+                                        HStack {
+                                            Image(systemName: "circle.fill")
+                                                .foregroundColor(.white.opacity(0.7))
+                                                .font(.caption)
+                                            Text("Size: \(String(format: "%.0f", trailSize))")
+                                                .foregroundColor(.white)
+                                                .font(.caption)
+                                            Slider(value: $trailSize, in: 20.0...120.0)
+                                                .tint(.white.opacity(0.8))
+                                        }
+                                        
+                                        // Compact trail blur
+                                        HStack {
+                                            Image(systemName: "aqi.medium")
+                                                .foregroundColor(.white.opacity(0.7))
+                                                .font(.caption)
+                                            Text("Blur: \(String(format: "%.0f", trailBlur))")
+                                                .foregroundColor(.white)
+                                                .font(.caption)
+                                            Slider(value: $trailBlur, in: 0.0...30.0)
+                                                .tint(.white.opacity(0.8))
+                                        }
+                                        
+                                        // Compact noise
+                                        HStack {
+                                            Image(systemName: "aqi.low")
+                                                .foregroundColor(.white.opacity(0.7))
+                                                .font(.caption)
+                                            Text("Noise: \(String(format: "%.2f", noiseIntensity))")
+                                                .foregroundColor(.white)
+                                                .font(.caption)
+                                            Slider(value: $noiseIntensity, in: 0.0...1.0)
+                                                .tint(.white.opacity(0.8))
+                                        }
+                                    }
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 12)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 12)
+                                            .fill(.ultraThinMaterial)
+                                    )
+                                    .transition(.move(edge: .bottom).combined(with: .opacity))
                                 }
-                                
-                                Slider(value: $trailBlur, in: 0.0...30.0)
-                                    .tint(.white.opacity(0.8))
-                                
-                                HStack {
-                                    Image(systemName: "aqi.low")
-                                        .foregroundColor(.white.opacity(0.7))
-                                        .frame(width: 20)
-                                    Text("Noise: \(String(format: "%.2f", noiseIntensity))")
-                                        .foregroundColor(.white)
-                                        .font(.subheadline)
-                                    Spacer()
-                                }
-                                
-                                Slider(value: $noiseIntensity, in: 0.0...1.0)
-                                    .tint(.white.opacity(0.8))
                             }
                             .padding(.horizontal, 20)
-                            .padding(.vertical, 15)
-                            .background(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(.ultraThinMaterial)
-                            )
+                            .padding(.bottom, 40)
                         }
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 50)
                     }
                 }
             }
         }
         .onAppear {
             startTime = Date()
+        }
+        .onDisappear {
+            // Clean up audio engine when leaving playground
+            audioEngine.stop()
         }
     }
     
@@ -207,6 +366,21 @@ struct EffectsPlaygroundView: View {
         }
         
         trails.removeAll { time - $0.birthTime > maxLifetime }
+        
+        // Pass touch to audio engine for dynamic response
+        if audioEngine.isPlaying && audioEngine.dynamicResponseEnabled {
+            // Calculate velocity based on time between touches
+            let touchInterval = time - lastTouchTime
+            let velocity = Float(min(1.0, 1.0 / max(touchInterval, 0.01)))
+            
+            audioEngine.handleTouch(
+                normalizedY: Float(normalizedPosition.y),
+                normalizedX: Float(normalizedPosition.x),
+                velocity: velocity
+            )
+            
+            lastTouchTime = time
+        }
     }
     
     // MARK: - Render Effects

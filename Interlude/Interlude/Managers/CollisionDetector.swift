@@ -8,16 +8,17 @@
 import Foundation
 import UIKit
 import SwiftUI
+import CoreHaptics
 
 class CollisionDetector {
     
     // MARK: - Properties
     
     private var lastHapticTimes: [String: Date] = [:] // userId -> last haptic time
-    private let hapticDebounceInterval: TimeInterval = 0.5 // 500ms
+    private let hapticDebounceInterval: TimeInterval = 2.0 // 2 seconds - prevents repeated buzzing
     private let collisionThreshold: CGFloat = 30.0 // points
     
-    private let hapticGenerator = UIImpactFeedbackGenerator(style: .medium)
+    private var hapticEngine: CHHapticEngine?
     
     // Spatial hashing grid
     private let gridSize: Int = 10 // 10x10 grid
@@ -26,17 +27,42 @@ class CollisionDetector {
     // MARK: - Initialization
     
     init() {
-        hapticGenerator.prepare()
+        setupHaptics()
+    }
+    
+    private func setupHaptics() {
+        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
+        
+        do {
+            hapticEngine = try CHHapticEngine()
+            try hapticEngine?.start()
+            
+            // Auto-restart on reset
+            hapticEngine?.resetHandler = { [weak self] in
+                do {
+                    try self?.hapticEngine?.start()
+                } catch {
+                    print("Failed to restart haptic engine: \(error)")
+                }
+            }
+        } catch {
+            print("Failed to create haptic engine: \(error)")
+        }
     }
     
     // MARK: - Collision Detection
+    
+    struct CollisionEvent {
+        let userId: String
+        let position: CGPoint  // Screen coordinates of collision
+    }
     
     func checkCollisions(
         localPoint: CGPoint,
         remoteTrails: [String: [TrailPoint]],
         screenSize: CGSize
-    ) -> [String] {
-        var collidingUsers: [String] = []
+    ) -> [CollisionEvent] {
+        var collisionEvents: [CollisionEvent] = []
         let now = Date()
         
         // Build spatial hash grid for efficient collision detection
@@ -64,21 +90,26 @@ class CollisionDetector {
                 let distance = localPoint.distance(to: remotePoint)
                 
                 if distance < collisionThreshold {
-                    if !collidingUsers.contains(userId) {
-                        collidingUsers.append(userId)
-                        lastHapticTimes[userId] = now
-                    }
+                    // Calculate collision point (midpoint between local and remote point)
+                    let collisionPoint = CGPoint(
+                        x: (localPoint.x + remotePoint.x) / 2,
+                        y: (localPoint.y + remotePoint.y) / 2
+                    )
+                    
+                    let event = CollisionEvent(userId: userId, position: collisionPoint)
+                    collisionEvents.append(event)
+                    lastHapticTimes[userId] = now
                     break // Only count once per user per check
                 }
             }
         }
         
         // Trigger haptic if collisions detected
-        if !collidingUsers.isEmpty {
+        if !collisionEvents.isEmpty {
             triggerHaptic()
         }
         
-        return collidingUsers
+        return collisionEvents
     }
     
     // MARK: - Spatial Hashing
@@ -145,8 +176,27 @@ class CollisionDetector {
     // MARK: - Haptic Feedback
     
     private func triggerHaptic() {
-        hapticGenerator.impactOccurred()
-        hapticGenerator.prepare() // Prepare for next haptic
+        guard let engine = hapticEngine else { return }
+        
+        do {
+            // Create a longer, more intense haptic pattern
+            let intensity = CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0)
+            let sharpness = CHHapticEventParameter(parameterID: .hapticSharpness, value: 1.0)
+            
+            // Create a strong impact event with 0.3 second duration
+            let event = CHHapticEvent(
+                eventType: .hapticContinuous,
+                parameters: [intensity, sharpness],
+                relativeTime: 0,
+                duration: 0.3
+            )
+            
+            let pattern = try CHHapticPattern(events: [event], parameters: [])
+            let player = try engine.makePlayer(with: pattern)
+            try player.start(atTime: CHHapticTimeImmediate)
+        } catch {
+            print("Failed to play haptic pattern: \(error)")
+        }
     }
     
     // MARK: - Cleanup
@@ -154,6 +204,7 @@ class CollisionDetector {
     func cleanup() {
         lastHapticTimes.removeAll()
         spatialGrid.removeAll()
+        hapticEngine?.stop()
     }
 }
 

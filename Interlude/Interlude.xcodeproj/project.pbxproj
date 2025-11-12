@@ -7,8 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		35CB759B2EBB923200ADDAD3 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 35CB759A2EBB923200ADDAD3 /* FirebaseAuth */; };
-		35CB759D2EBB923200ADDAD3 /* FirebaseDatabase in Frameworks */ = {isa = PBXBuildFile; productRef = 35CB759C2EBB923200ADDAD3 /* FirebaseDatabase */; };
+		3582AFF82EBD37E100116283 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 3582AFF72EBD37E100116283 /* FirebaseAuth */; };
+		3582AFFA2EBD37E100116283 /* FirebaseDatabase in Frameworks */ = {isa = PBXBuildFile; productRef = 3582AFF92EBD37E100116283 /* FirebaseDatabase */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -41,8 +41,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				35CB759D2EBB923200ADDAD3 /* FirebaseDatabase in Frameworks */,
-				35CB759B2EBB923200ADDAD3 /* FirebaseAuth in Frameworks */,
+				3582AFFA2EBD37E100116283 /* FirebaseDatabase in Frameworks */,
+				3582AFF82EBD37E100116283 /* FirebaseAuth in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -85,8 +85,8 @@
 			);
 			name = Interlude;
 			packageProductDependencies = (
-				35CB759A2EBB923200ADDAD3 /* FirebaseAuth */,
-				35CB759C2EBB923200ADDAD3 /* FirebaseDatabase */,
+				3582AFF72EBD37E100116283 /* FirebaseAuth */,
+				3582AFF92EBD37E100116283 /* FirebaseDatabase */,
 			);
 			productName = Interlude;
 			productReference = 355993A22EB9408B005AEF2C /* Interlude.app */;
@@ -117,7 +117,7 @@
 			mainGroup = 355993992EB9408A005AEF2C;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				35CB75992EBB923200ADDAD3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				3582AFF62EBD37E100116283 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 355993A32EB9408B005AEF2C /* Products */;
@@ -353,7 +353,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		35CB75992EBB923200ADDAD3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+		3582AFF62EBD37E100116283 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
 			requirement = {
@@ -364,14 +364,14 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		35CB759A2EBB923200ADDAD3 /* FirebaseAuth */ = {
+		3582AFF72EBD37E100116283 /* FirebaseAuth */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 35CB75992EBB923200ADDAD3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			package = 3582AFF62EBD37E100116283 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAuth;
 		};
-		35CB759C2EBB923200ADDAD3 /* FirebaseDatabase */ = {
+		3582AFF92EBD37E100116283 /* FirebaseDatabase */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 35CB75992EBB923200ADDAD3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			package = 3582AFF62EBD37E100116283 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseDatabase;
 		};
 /* End XCSwiftPackageProductDependency section */

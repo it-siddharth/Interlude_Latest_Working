@@ -15,30 +15,36 @@ class TrailSyncManager {
     
     // MARK: - Properties
     
-    private var database: DatabaseReference
-    private var trailsRef: DatabaseReference
+    private var database: DatabaseReference?
+    private var trailsRef: DatabaseReference?
     private var userId: String?
     
     var remoteTrails: [String: [TrailPoint]] = [:] // userId -> trail points
+    var particleBursts: [ParticleBurst] = [] // Local particle bursts only (no sync)
     
     private var broadcastTimer: Timer?
     private var cleanupTimer: Timer?
+    private var particleUpdateTimer: Timer?
     private var localTrailBuffer: [TrailPoint] = []
     private var lastBroadcastTime: Date = .distantPast
+    private var lastParticleUpdateTime: Date = .distantPast
     
     private let throttleInterval: TimeInterval = 0.05 // 50ms = 20 updates/sec
     private let maxPointsPerUser: Int = 100
-    private let trailLifetime: TimeInterval = 5.0 // seconds
+    private let trailLifetime: TimeInterval = 3.0 // seconds
+    private let particleUpdateInterval: TimeInterval = 1.0 / 60.0 // 60 FPS
     
     private var cancellables = Set<AnyCancellable>()
     
     // MARK: - Initialization
     
     init() {
+        // Initialize Firebase references
         self.database = Database.database().reference()
-        self.trailsRef = database.child("interlude/trails")
+        self.trailsRef = database?.child("interlude/trails")
         
         setupCleanupTimer()
+        setupParticleUpdateTimer()
     }
     
     // MARK: - Broadcasting
@@ -87,18 +93,20 @@ class TrailSyncManager {
         // Update isDrawing status
         FirebaseManager.shared.updateDrawingStatus(isDrawing: false)
         
-        // Clear local buffer
-        localTrailBuffer.removeAll()
+        // Don't clear local buffer - let it fade naturally via cleanup timer
+        // localTrailBuffer.removeAll()
     }
     
     func startDrawing() {
         guard let userId = userId else { return }
         FirebaseManager.shared.updateDrawingStatus(isDrawing: true)
-        localTrailBuffer.removeAll() // Start fresh
+        // Don't clear local buffer - allow old trails to fade naturally
+        // localTrailBuffer.removeAll()
     }
     
     private func broadcastTrail(userId: String) {
         guard !localTrailBuffer.isEmpty else { return }
+        guard let trailsRef = trailsRef else { return }
         
         let userTrailRef = trailsRef.child(userId).child("points")
         
@@ -117,6 +125,8 @@ class TrailSyncManager {
         userTrailRef.setValue(pointsData) { error, _ in
             if let error = error {
                 print("❌ Failed to broadcast trail: \(error.localizedDescription)")
+            } else {
+                print("📤 Broadcasted \(pointsToSend.count) points for user: \(userId)")
             }
         }
     }
@@ -124,6 +134,8 @@ class TrailSyncManager {
     // MARK: - Receiving Remote Trails
     
     private func observeRemoteTrails() {
+        guard let trailsRef = trailsRef else { return }
+        
         trailsRef.observe(.childAdded) { [weak self] snapshot in
             self?.handleTrailUpdate(snapshot: snapshot)
         }
@@ -145,9 +157,13 @@ class TrailSyncManager {
         let userId = snapshot.key
         
         // Don't process own trail
-        guard userId != self.userId else { return }
+        guard userId != self.userId else {
+            print("🔵 Skipping own trail: \(userId)")
+            return
+        }
         
         guard let pointsData = snapshot.childSnapshot(forPath: "points").value as? [[String: Any]] else {
+            print("⚠️ No points data for user: \(userId)")
             return
         }
         
@@ -160,8 +176,11 @@ class TrailSyncManager {
             return TrailPoint(x: x, y: y, t: t)
         }
         
+        print("🎨 Received \(points.count) trail points from user: \(userId)")
+        
         DispatchQueue.main.async {
             self.remoteTrails[userId] = points
+            print("✅ Updated remote trails. Total users: \(self.remoteTrails.count)")
         }
     }
     
@@ -199,13 +218,52 @@ class TrailSyncManager {
         return localTrailBuffer
     }
     
+    // MARK: - Particle System (Local Only)
+    
+    func createParticleBurst(at point: CGPoint, screenSize: CGSize) {
+        // Normalize coordinates
+        let x = Double(point.x / screenSize.width)
+        let y = Double(point.y / screenSize.height)
+        
+        // Create burst with 15 particles (in the 12-20 range)
+        let burst = ParticleBurst(x: x, y: y, particleCount: 15)
+        
+        // Add to local bursts only (no Firebase sync)
+        // Each user generates their own particles when they detect collisions
+        DispatchQueue.main.async {
+            self.particleBursts.append(burst)
+        }
+        
+        print("💥 Created local particle burst at (\(x), \(y))")
+    }
+    
+    private func setupParticleUpdateTimer() {
+        particleUpdateTimer = Timer.scheduledTimer(withTimeInterval: particleUpdateInterval, repeats: true) { [weak self] _ in
+            self?.updateParticlePhysics()
+        }
+    }
+    
+    private func updateParticlePhysics() {
+        let now = Date()
+        let deltaTime = now.timeIntervalSince(lastParticleUpdateTime)
+        lastParticleUpdateTime = now
+        
+        // Update local particle bursts
+        for i in 0..<particleBursts.count {
+            particleBursts[i].update(deltaTime: deltaTime)
+        }
+        
+        // Remove dead bursts
+        particleBursts.removeAll { !$0.isAlive }
+    }
+    
     // MARK: - Cleanup
     
     deinit {
         broadcastTimer?.invalidate()
         cleanupTimer?.invalidate()
-        trailsRef.removeAllObservers()
+        particleUpdateTimer?.invalidate()
+        trailsRef?.removeAllObservers()
         print("🔌 Trail sync disconnected")
     }
 }
-

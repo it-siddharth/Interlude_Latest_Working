@@ -10,6 +10,7 @@ import FirebaseCore
 import FirebaseAuth
 import FirebaseDatabase
 import Combine
+import UIKit
 
 @Observable
 class FirebaseManager {
@@ -122,9 +123,8 @@ class FirebaseManager {
         presenceRef = userRef
         
         // When connected, update lastSeen
-        connectedRef.observe(.value) { [weak self] snapshot in
-            guard let self = self,
-                  let connected = snapshot.value as? Bool,
+        connectedRef.observe(.value) { snapshot in
+            guard let connected = snapshot.value as? Bool,
                   connected else { return }
             
             print("✅ Firebase connected")

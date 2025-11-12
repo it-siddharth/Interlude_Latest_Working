@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftUI
+import UIKit
 
 // MARK: - Trail Point
 
@@ -93,6 +94,97 @@ extension Color {
         let b = components[2]
         
         return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
+    }
+}
+
+// MARK: - Particle System
+
+struct Particle: Identifiable, Codable {
+    let id: String
+    var x: Double           // Normalized screen position (0.0 to 1.0)
+    var y: Double           // Normalized screen position (0.0 to 1.0)
+    var vx: Double          // Velocity in x direction (normalized units/sec)
+    var vy: Double          // Velocity in y direction (normalized units/sec)
+    let createdAt: TimeInterval
+    var lifetime: Double    // Total lifetime in seconds
+    var opacity: Double     // Current opacity (0.0 to 1.0)
+    
+    enum CodingKeys: String, CodingKey {
+        case id, x, y, vx, vy, createdAt, lifetime, opacity
+    }
+    
+    init(x: Double, y: Double, vx: Double, vy: Double, lifetime: Double = 1.5) {
+        self.id = UUID().uuidString
+        self.x = x
+        self.y = y
+        self.vx = vx
+        self.vy = vy
+        self.createdAt = Date().timeIntervalSince1970
+        self.lifetime = lifetime
+        self.opacity = 1.0
+    }
+    
+    mutating func update(deltaTime: TimeInterval, gravity: Double = 0.0002) {
+        // Update position based on velocity
+        x += vx * deltaTime
+        y += vy * deltaTime
+        
+        // Apply gravity (normalized screen space)
+        vy += gravity * deltaTime
+        
+        // Update opacity based on age
+        let age = Date().timeIntervalSince1970 - createdAt
+        opacity = max(0, 1.0 - (age / lifetime))
+    }
+    
+    var isAlive: Bool {
+        let age = Date().timeIntervalSince1970 - createdAt
+        return age < lifetime && opacity > 0
+    }
+}
+
+struct ParticleBurst: Identifiable, Codable {
+    let id: String
+    let x: Double           // Normalized collision point
+    let y: Double           // Normalized collision point
+    let createdAt: TimeInterval
+    var particles: [Particle]
+    
+    enum CodingKeys: String, CodingKey {
+        case id, x, y, createdAt, particles
+    }
+    
+    init(x: Double, y: Double, particleCount: Int = 15) {
+        self.id = UUID().uuidString
+        self.x = x
+        self.y = y
+        self.createdAt = Date().timeIntervalSince1970
+        self.particles = []
+        
+        // Generate particles with random radial velocities
+        for _ in 0..<particleCount {
+            let angle = Double.random(in: 0...(2 * .pi))
+            let speed = Double.random(in: 0.05...0.15) // Normalized units per second
+            
+            let vx = cos(angle) * speed
+            let vy = sin(angle) * speed
+            
+            let particle = Particle(x: x, y: y, vx: vx, vy: vy)
+            particles.append(particle)
+        }
+    }
+    
+    mutating func update(deltaTime: TimeInterval) {
+        for i in 0..<particles.count {
+            particles[i].update(deltaTime: deltaTime)
+        }
+        
+        // Remove dead particles
+        particles.removeAll { !$0.isAlive }
+    }
+    
+    var isAlive: Bool {
+        !particles.isEmpty
     }
 }
 

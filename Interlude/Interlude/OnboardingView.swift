@@ -16,7 +16,6 @@ struct OnboardingView: View {
     @State private var topSafeAreaInset: CGFloat = 0
     @State private var screen4Blobs: [DemoBlob] = []
     @State private var screen5Blobs: [DemoBlob] = []
-    @State private var screen9Opacity: CGFloat = 1.0
     @Environment(\.dismiss) var dismiss
     
     private let onboardingManager = OnboardingManager.shared
@@ -34,7 +33,7 @@ struct OnboardingView: View {
         ZStack {
             // Background
             if needsGradientBackground {
-                MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false))
+                MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
                     .ignoresSafeArea()
             } else {
                 Color.white
@@ -83,7 +82,6 @@ struct OnboardingView: View {
                 headerHeight = newValue
             }
         }
-        .opacity(currentScreen == 8 ? screen9Opacity : 1.0)
         .background(TopSafeAreaReader())
         .onPreferenceChange(TopSafeAreaPreferenceKey.self) { newValue in
             topSafeAreaInset = newValue
@@ -115,7 +113,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false))
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -211,7 +209,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false))
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -283,7 +281,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false))
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -355,7 +353,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false))
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -379,6 +377,12 @@ struct OnboardingView: View {
                 
                 TrailView(blobs: screen4Blobs)
                     .ignoresSafeArea()
+                
+                // Noise texture layer on top of trails
+                NoiseTextureView(intensity: 0.15)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .blendMode(.overlay)
             
             VStack(spacing: 26) {
                 Text("HOW IT WORKS")
@@ -434,7 +438,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false))
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -458,6 +462,12 @@ struct OnboardingView: View {
                 
                 TrailView(blobs: screen5Blobs)
                     .ignoresSafeArea()
+                
+                // Noise texture layer on top of trails
+                NoiseTextureView(intensity: 0.15)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .blendMode(.overlay)
             
             VStack(spacing: 26) {
                 Text("HOW IT WORKS")
@@ -513,7 +523,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false))
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -585,7 +595,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
 
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false))
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -641,7 +651,7 @@ struct OnboardingView: View {
 
                         Button(action: {
                             // Trigger haptic feedback
-                            let impact = UIImpactFeedbackGenerator(style: .heavy)
+                            let impact = UIImpactFeedbackGenerator(style: .rigid)
                             impact.impactOccurred()
                             
                             requestNotificationPermission()
@@ -684,7 +694,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
 
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false))
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -742,7 +752,7 @@ struct OnboardingView: View {
 
                         Button(action: {
                             // Trigger haptic feedback
-                            let impact = UIImpactFeedbackGenerator(style: .heavy)
+                            let impact = UIImpactFeedbackGenerator(style: .rigid)
                             impact.impactOccurred()
                             
                             saveUsername()
@@ -785,7 +795,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false))
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -834,20 +844,10 @@ struct OnboardingView: View {
         }
         .ignoresSafeArea()
         .onAppear {
-            // Reset opacity when appearing
-            screen9Opacity = 1.0
-            
-            // Wait 3 seconds, then fade out over 2 seconds, then dismiss
+            // Wait 3 seconds, then dismiss immediately
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                withAnimation(.easeInOut(duration: 2.0)) {
-                    screen9Opacity = 0.0
-                }
-                
-                // Dismiss after fade completes
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-                    onboardingManager.completeOnboarding()
-                    dismiss()
-                }
+                onboardingManager.completeOnboarding()
+                dismiss()
             }
         }
     }
@@ -879,7 +879,7 @@ struct OnboardingView: View {
         let blob = DemoBlob(
             startPosition: CGPoint(x: .random(in: 0.3...0.7), y: .random(in: 0.3...0.6)),
             startTime: currentTime,
-            color: Color(red: 1.0, green: 0.4, blue: 0.0),
+            color: Color(red: 1.0, green: 0.4, blue: 0.7),
             size: 50,
             phase: .random(in: 0...(2 * .pi)),
             speedMultiplier: .random(in: 0.8...1.2)
@@ -893,7 +893,7 @@ struct OnboardingView: View {
         let warmBlob = DemoBlob(
             startPosition: CGPoint(x: .random(in: 0.2...0.4), y: .random(in: 0.3...0.6)),
             startTime: currentTime,
-            color: Color(red: 1.0, green: 0.35, blue: 0.0),
+            color: Color(red: 1.0, green: 0.4, blue: 0.7),
             size: 50,
             phase: .random(in: 0...(2 * .pi)),
             speedMultiplier: .random(in: 0.8...1.2)
@@ -901,7 +901,7 @@ struct OnboardingView: View {
         let blueBlob = DemoBlob(
             startPosition: CGPoint(x: .random(in: 0.6...0.8), y: .random(in: 0.4...0.7)),
             startTime: currentTime - 5.0,
-            color: Color(red: 0.2, green: 0.5, blue: 1.0),
+            color: Color(red: 1.0, green: 0.6, blue: 0.45),
             size: 50,
             phase: .random(in: 0...(2 * .pi)),
             speedMultiplier: .random(in: 0.8...1.2)
@@ -1094,7 +1094,7 @@ struct TapAndHoldButton: View {
         isHolding = true
         
         // Trigger haptic feedback
-        let impact = UIImpactFeedbackGenerator(style: .heavy)
+        let impact = UIImpactFeedbackGenerator(style: .rigid)
         impact.impactOccurred()
         
         timer = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
@@ -1124,7 +1124,7 @@ struct TapButton: View {
     var body: some View {
         Button(action: {
             // Trigger haptic feedback
-            let impact = UIImpactFeedbackGenerator(style: .heavy)
+            let impact = UIImpactFeedbackGenerator(style: .rigid)
             impact.impactOccurred()
             
             action()

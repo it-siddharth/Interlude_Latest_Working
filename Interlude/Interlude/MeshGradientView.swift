@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct MeshGradientView: View {
     @State private var startTime = Date()
@@ -29,8 +30,15 @@ struct MeshGradientView: View {
     
     // UI
     @Binding var showSettings: Bool
+    
+    #if DEBUG
     @State private var showPlayground: Bool = false
     @State private var showTestOnboarding: Bool = false
+    #endif
+    
+    // Control whether to show noise layer and trails
+    var showNoise: Bool = true
+    var allowDrawing: Bool = true
     
     var body: some View {
         TimelineView(.animation) { context in
@@ -58,20 +66,22 @@ struct MeshGradientView: View {
                         .gesture(
                             DragGesture(minimumDistance: 0)
                                 .onChanged { value in
-                                    if enableTrails {
+                                    if enableTrails && allowDrawing {
                                         handleTouch(at: value.location, in: geometry.size, time: time)
                                     }
                                 }
                         )
                     
                     // Noise texture layer
-                    NoiseTextureView(intensity: noiseIntensity)
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
-                        .blendMode(.overlay)
+                    if showNoise {
+                        NoiseTextureView(intensity: noiseIntensity)
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                            .blendMode(.overlay)
+                    }
                     
                     // Trail layer
-                    if enableTrails {
+                    if enableTrails && allowDrawing {
                         Canvas { context, size in
                             for (index, trail) in trails.enumerated() {
                                 let age = min(1.0, (time - trail.birthTime) / 2.0)
@@ -104,207 +114,28 @@ struct MeshGradientView: View {
                         .blendMode(.screen)
                         .allowsHitTesting(false)
                     }
-                    
-                    // Settings panel
-                    if showSettings {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 25) {
-                                Text("Controls")
-                                    .font(.title2)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(.white)
-                                
-                                // MARK: - Gradient Parameters
-                                VStack(alignment: .leading, spacing: 15) {
-                                    Text("Gradient")
-                                        .font(.headline)
-                                        .foregroundColor(.white.opacity(0.7))
-                                    
-                                    ParameterSlider(
-                                        icon: "hare",
-                                        label: "Speed",
-                                        value: $speed,
-                                        range: 0.0...3.0
-                                    )
-                                    
-                                    ParameterSlider(
-                                        icon: "sun.max",
-                                        label: "Opacity",
-                                        value: $intensity,
-                                        range: 0.0...1.5
-                                    )
-                                    
-                                    ParameterSlider(
-                                        icon: "aspectratio",
-                                        label: "Scale",
-                                        value: $scale,
-                                        range: 0.5...2.0
-                                    )
-                                    
-                                    ParameterSlider(
-                                        icon: "circle.dotted",
-                                        label: "Softness",
-                                        value: $softness,
-                                        range: 0.0...3.0
-                                    )
-                                    
-                                    ParameterSlider(
-                                        icon: "aqi.low",
-                                        label: "Noise",
-                                        value: $noiseIntensity,
-                                        range: 0.0...1.0
-                                    )
-                                }
-                                
-                                Divider().background(Color.white.opacity(0.3))
-                                
-                                // MARK: - Colors
-                                VStack(alignment: .leading, spacing: 15) {
-                                    Text("Colors")
-                                        .font(.headline)
-                                        .foregroundColor(.white.opacity(0.7))
-                                    
-                                    ColorRow(label: "Color A", color: $colorTheme.colorA)
-                                    ColorRow(label: "Color B", color: $colorTheme.colorB)
-                                    ColorRow(label: "Color C", color: $colorTheme.colorC)
-                                    ColorRow(label: "Background", color: $colorTheme.bgColor)
-                                }
-                                
-                                Divider().background(Color.white.opacity(0.3))
-                                
-                                // MARK: - Trail System
-                                VStack(alignment: .leading, spacing: 15) {
-                                    HStack {
-                                        Text("Touch Trails")
-                                            .font(.headline)
-                                            .foregroundColor(.white.opacity(0.7))
-                                        Spacer()
-                                        Toggle("", isOn: $enableTrails)
-                                            .labelsHidden()
-                                            .tint(.white.opacity(0.8))
-                                    }
-                                    
-                                    if enableTrails {
-                                        ParameterSlider(
-                                            icon: "circle.fill",
-                                            label: "Size",
-                                            value: $trailSize,
-                                            range: 20.0...120.0
-                                        )
-                                        
-                                        ParameterSlider(
-                                            icon: "aqi.medium",
-                                            label: "Blur",
-                                            value: $trailBlur,
-                                            range: 0.0...30.0
-                                        )
-                                        
-                                        Picker("Color Mode", selection: $trailColorMode) {
-                                            Text("Rainbow").tag(0)
-                                            Text("Single").tag(1)
-                                            Text("Gradient").tag(2)
-                                        }
-                                        .pickerStyle(.segmented)
-                                        .tint(.white.opacity(0.8))
-                                        
-                                        if trailColorMode == 1 {
-                                            ColorRow(label: "Trail Color", color: $trailBaseColor)
-                                        } else if trailColorMode == 2 {
-                                            ColorRow(label: "Start Color", color: $trailBaseColor)
-                                            ColorRow(label: "End Color", color: $trailSecondaryColor)
-                                        }
-                                    }
-                                }
-                                
-                                Divider().background(Color.white.opacity(0.3))
-                                
-                                // MARK: - Effects Playground
-                                VStack(alignment: .leading, spacing: 15) {
-                                    Text("Developer Tools")
-                                        .font(.headline)
-                                        .foregroundColor(.white.opacity(0.7))
-                                    
-                                    Button(action: {
-                                        OnboardingManager.shared.forceSendTestNotification()
-                                    }) {
-                                        HStack {
-                                            Image(systemName: "paperplane.fill")
-                                                .foregroundColor(.white.opacity(0.7))
-                                            Text("Send Test Notification")
-                                                .foregroundColor(.white)
-                                            Spacer()
-                                            Image(systemName: "chevron.right")
-                                                .foregroundColor(.white.opacity(0.5))
-                                                .font(.caption)
-                                        }
-                                        .padding()
-                                        .background(
-                                            RoundedRectangle(cornerRadius: 10)
-                                                .fill(Color.white.opacity(0.1))
-                                        )
-                                    }
-
-                                    Button(action: {
-                                        showPlayground = true
-                                    }) {
-                                        HStack {
-                                            Image(systemName: "wand.and.stars")
-                                                .foregroundColor(.white.opacity(0.7))
-                                            Text("Open Effects Playground")
-                                                .foregroundColor(.white)
-                                            Spacer()
-                                            Image(systemName: "chevron.right")
-                                                .foregroundColor(.white.opacity(0.5))
-                                                .font(.caption)
-                                        }
-                                        .padding()
-                                        .background(
-                                            RoundedRectangle(cornerRadius: 10)
-                                                .fill(Color.white.opacity(0.1))
-                                        )
-                                    }
-                                    
-                                    Button(action: {
-                                        OnboardingManager.shared.resetOnboarding()
-                                        showTestOnboarding = true
-                                    }) {
-                                        HStack {
-                                            Image(systemName: "play.circle")
-                                                .foregroundColor(.white.opacity(0.7))
-                                            Text("Test Onboarding")
-                                                .foregroundColor(.white)
-                                            Spacer()
-                                            Image(systemName: "chevron.right")
-                                                .foregroundColor(.white.opacity(0.5))
-                                                .font(.caption)
-                                        }
-                                        .padding()
-                                        .background(
-                                            RoundedRectangle(cornerRadius: 10)
-                                                .fill(Color.white.opacity(0.1))
-                                        )
-                                    }
-                                }
-                            }
-                            .padding(30)
-                        }
-                        .frame(maxHeight: 500)
-                        .background(
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(.ultraThinMaterial)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 20)
-                                        .stroke(Color.white.opacity(0.2), lineWidth: 1)
-                                )
-                        )
-                        .padding()
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
                 }
             }
         }
         .onAppear {
             startTime = Date()
+        }
+        #if DEBUG
+        .sheet(isPresented: $showSettings) {
+            SettingsView(
+                colorTheme: colorTheme,
+                speed: $speed,
+                intensity: $intensity,
+                scale: $scale,
+                softness: $softness,
+                noiseIntensity: $noiseIntensity,
+                enableTrails: $enableTrails,
+                trailSize: $trailSize,
+                trailBlur: $trailBlur,
+                trailColorMode: $trailColorMode,
+                trailBaseColor: $trailBaseColor,
+                trailSecondaryColor: $trailSecondaryColor
+            )
         }
         .sheet(isPresented: $showPlayground) {
             EffectsPlaygroundView()
@@ -316,6 +147,7 @@ struct MeshGradientView: View {
                     OnboardingManager.shared.completeOnboarding()
                 }
         }
+        #endif
     }
     
     // MARK: - Trail Helper Functions
@@ -368,47 +200,6 @@ struct MeshGradientView: View {
             )
         default:
             return trailBaseColor
-        }
-    }
-}
-
-// MARK: - Helper Components
-
-struct ParameterSlider: View {
-    let icon: String
-    let label: String
-    @Binding var value: CGFloat
-    let range: ClosedRange<CGFloat>
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Image(systemName: icon)
-                    .foregroundColor(.white.opacity(0.7))
-                    .frame(width: 20)
-                Text("\(label): \(String(format: "%.2f", value))")
-                    .foregroundColor(.white)
-                Spacer()
-            }
-            .font(.subheadline)
-            
-            Slider(value: $value, in: range)
-                .tint(.white.opacity(0.8))
-        }
-    }
-}
-
-struct ColorRow: View {
-    let label: String
-    @Binding var color: Color
-    
-    var body: some View {
-        HStack {
-            Text(label)
-                .foregroundColor(.white)
-            Spacer()
-            ColorPicker("", selection: $color)
-                .labelsHidden()
         }
     }
 }

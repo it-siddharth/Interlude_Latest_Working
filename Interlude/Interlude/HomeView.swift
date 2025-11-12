@@ -8,18 +8,37 @@
 import SwiftUI
 
 struct HomeView: View {
-    @State private var showSettings = false
+    @State private var showInfoSheet = false
     @State private var audioManager = AudioManager.shared
+    @State private var meditativeAudio = MeditativeAudioEngine()
     @State private var colorTheme = ColorThemeManager()
     @State private var firebaseManager = FirebaseManager.shared
     @State private var trailSync = TrailSyncManager()
     @State private var presence = UserPresenceManager()
     @State private var collisionDetector = CollisionDetector()
     
+    #if DEBUG
+    @State private var showSettings = false
+    
+    // Settings state for InfoSheetView/SettingsView (dev only)
+    @State private var speed: CGFloat = 1.0
+    @State private var intensity: CGFloat = 1.0
+    @State private var scale: CGFloat = 1.0
+    @State private var softness: CGFloat = 0.5
+    @State private var noiseIntensity: CGFloat = 0.15
+    @State private var enableTrails: Bool = true
+    @State private var trailSize: CGFloat = 60.0
+    @State private var trailBlur: CGFloat = 15.0
+    @State private var trailColorMode: Int = 0
+    @State private var trailBaseColor: Color = Color(red: 1.0, green: 0.3, blue: 0.8)
+    @State private var trailSecondaryColor: Color = Color(red: 0.3, green: 0.8, blue: 1.0)
+    #endif
+    
     var body: some View {
         ZStack {
             // Drawing canvas with real-time collaboration
             if firebaseManager.isAuthenticated, let userId = firebaseManager.currentUserId {
+                #if DEBUG
                 DrawingCanvasView(
                     trailSync: trailSync,
                     presence: presence,
@@ -30,10 +49,27 @@ struct HomeView: View {
                     showSettings: $showSettings
                 )
                 .ignoresSafeArea()
+                #else
+                DrawingCanvasView(
+                    trailSync: trailSync,
+                    presence: presence,
+                    collisionDetector: collisionDetector,
+                    userId: userId,
+                    userColor: colorTheme.foregroundColor,
+                    colorTheme: colorTheme,
+                    showSettings: .constant(false)
+                )
+                .ignoresSafeArea()
+                #endif
             } else {
                 // Fallback: Show static mesh gradient while authenticating
+                #if DEBUG
                 MeshGradientView(colorTheme: colorTheme, showSettings: $showSettings)
                     .ignoresSafeArea()
+                #else
+                MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false))
+                    .ignoresSafeArea()
+                #endif
             }
             
             // Top CTAs
@@ -41,7 +77,7 @@ struct HomeView: View {
                 HStack {
                     // Info button (left)
                     Button(action: {
-                        withAnimation { showSettings.toggle() }
+                        showInfoSheet = true
                     }) {
                         Image(systemName: "info.circle.fill")
                             .font(.system(size: 20))
@@ -55,9 +91,13 @@ struct HomeView: View {
                     
                     // Mute button (right)
                     Button(action: {
-                        audioManager.toggleMute()
+                        if meditativeAudio.isPlaying {
+                            meditativeAudio.pause()
+                        } else {
+                            meditativeAudio.play()
+                        }
                     }) {
-                        Image(systemName: audioManager.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                        Image(systemName: meditativeAudio.isPlaying ? "speaker.wave.2.fill" : "speaker.slash.fill")
                             .font(.system(size: 20))
                             .foregroundColor(colorTheme.foregroundColor)
                             .frame(width: 48, height: 48)
@@ -67,75 +107,80 @@ struct HomeView: View {
                 }
                 .padding(.top, 65)
                 
-                // Active users presence indicator
-                if !showSettings && !presence.activeUsers.isEmpty {
-                    Text(presence.getPresenceText())
-                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
-                        .foregroundColor(colorTheme.foregroundColor)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 12)
-                        .background(.ultraThinMaterial)
-                        .cornerRadius(20)
-                        .padding(.top, 20)
-                        .transition(.opacity)
-                }
-                
                 Spacer()
             }
             
-            // Bottom text overlay
-            if !showSettings {
-                VStack(spacing: 15) {
+            // Main content overlay
+            if !showInfoSheet {
+                VStack(spacing: 0) {
                     Spacer()
+                        .frame(height: 120) // Top padding to position content higher
                     
                     // Diamond indicator
                     DiamondShape()
                         .fill(colorTheme.foregroundColor)
                         .frame(width: 15, height: 15)
+                        .padding(.bottom, 15)
                     
                     // Main heading - dynamic based on presence
-                    Text(presence.activeUsers.isEmpty ? "You are here." : "We are here.")
+                    Text(presence.activeUsers.isEmpty ? "You are here." : "You are here.\nSo are others.")
                         .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
                         .tracking(-2.04) // -6% letter spacing
                         .foregroundColor(colorTheme.foregroundColor)
                         .multilineTextAlignment(.center)
+                        .padding(.bottom, 15)
                     
                     // Subtitle - dynamic based on presence
-                    Text(presence.activeUsers.isEmpty ? "WHILE WE WAIT FOR OTHERS, LET'S TAKE A DEEP BREATH." : "DRAW WHAT YOU FEEL. CONNECT WITH OTHERS.")
+                    Text(presence.activeUsers.isEmpty ? "WHILE WE WAIT FOR OTHERS, LET'S TAKE A DEEP BREATH." : "THE CANVAS IS NOW BEING SHARED. DRAW TOGETHER.")
                         .font(Font.custom("IBMPlexMono-Medium", size: 16, relativeTo: .caption))
                         .tracking(0) // 0% letter spacing
                         .foregroundColor(colorTheme.foregroundColor)
                         .multilineTextAlignment(.center)
-                        .frame(maxWidth: 233)
+                        .frame(maxWidth: 280)
                     
                     Spacer()
-                        .frame(height: 100) // Bottom padding
+                    
+                    // Bottom status indicator
+                    Text(presence.getBottomStatusText(isConnected: firebaseManager.isConnected))
+                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                        .foregroundColor(colorTheme.foregroundColor)
+                        .padding(.bottom, 60)
                 }
                 .padding(.horizontal)
                 .transition(.opacity)
             }
-            
-            // Connection status indicator
-            if !firebaseManager.isConnected {
-                VStack {
-                    Spacer()
-                    HStack {
-                        Image(systemName: "wifi.slash")
-                            .font(.system(size: 12))
-                        Text("Reconnecting...")
-                            .font(Font.custom("IBMPlexMono-Medium", size: 12, relativeTo: .caption))
-                    }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(Color.red.opacity(0.8))
-                    .cornerRadius(20)
-                    .padding(.bottom, 120)
-                }
-            }
+        }
+        .sheet(isPresented: $showInfoSheet) {
+            #if DEBUG
+            InfoSheetView(
+                colorTheme: colorTheme,
+                speed: $speed,
+                intensity: $intensity,
+                scale: $scale,
+                softness: $softness,
+                noiseIntensity: $noiseIntensity,
+                enableTrails: $enableTrails,
+                trailSize: $trailSize,
+                trailBlur: $trailBlur,
+                trailColorMode: $trailColorMode,
+                trailBaseColor: $trailBaseColor,
+                trailSecondaryColor: $trailSecondaryColor
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            #else
+            InfoSheetView(
+                colorTheme: colorTheme
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            #endif
         }
         .onAppear {
-            audioManager.play()
+            // Configure meditative audio for binaural meditation mode
+            meditativeAudio.currentMode = .binauralMeditation
+            meditativeAudio.masterVolume = 0.8 // 80% volume
+            meditativeAudio.play()
             
             // Start observing presence if authenticated
             if let userId = firebaseManager.currentUserId {
@@ -144,6 +189,7 @@ struct HomeView: View {
             }
         }
         .onDisappear {
+            meditativeAudio.stop()
             presence.stopObserving()
         }
     }
