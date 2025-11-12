@@ -8,7 +8,7 @@
 ## ✅ What's Been Completed
 
 1. ✅ **Git branches set up**
-   - `main` branch: Production-ready code
+   - `app-store` branch: Production-ready code
    - `development` branch: Your playground with all dev tools
    
 2. ✅ **Dev tools protected**
@@ -55,9 +55,9 @@ This verifies your dev tools still work:
 
 This is the big moment - testing the production version:
 
-1. **Switch to main branch:**
+1. **Switch to app-store branch:**
    ```bash
-   git checkout main
+   git checkout app-store
    ```
 
 2. **In Xcode:**
@@ -132,8 +132,8 @@ git checkout development
 git checkout development
 # Test thoroughly...
 
-# Merge to main
-git checkout main
+# Merge to app-store
+git checkout app-store
 git merge development
 
 # Test in Release mode (see Step 2 above)
@@ -142,7 +142,7 @@ git merge development
 
 ### For App Store Submission
 ```bash
-git checkout main
+git checkout app-store
 # Open Xcode
 # Product > Archive
 # Follow docs/APP_STORE_CHECKLIST.md
@@ -162,7 +162,7 @@ git checkout main
 
 ### The Branches
 - **development** = Your playground (90% of your time here)
-- **main** = Production code (only merge stable features)
+- **app-store** = Production code (only merge stable features)
 
 ### The Build Modes
 - **Debug** = Dev tools visible (for you)
@@ -187,7 +187,7 @@ A: No! As long as you submit the Release build (which happens automatically when
 A: Run `git branch` to see. The one with `*` is current. Or check Cursor's bottom bar.
 
 **Q: Do I need to do anything special before App Store submission?**  
-A: Just make sure you're on `main` branch and Archive in Xcode. The rest is automatic!
+A: Just make sure you're on `app-store` branch and Archive in Xcode. The rest is automatic!
 
 ---
 

@@ -26,7 +26,7 @@ This document explains how to manage development and production builds of Interl
 - **Safety:** Changes here don't affect production
 - **Usage:** 90% of your time
 
-### `main` Branch
+### `app-store` Branch
 - **Purpose:** Production-ready, stable code for App Store
 - **Contains:** Only tested, approved features
 - **Safety:** Protected from breaking changes
@@ -134,9 +134,9 @@ git push origin development
 - No crashes, no bugs
 - Ready for users
 
-**Step 2: Switch to Main Branch**
+**Step 2: Switch to App Store Branch**
 ```bash
-git checkout main
+git checkout app-store
 ```
 - Cursor automatically reloads files
 - You're now looking at production code
@@ -159,7 +159,7 @@ git merge development
 ```bash
 git add .
 git commit -m "Merged feature X for production"
-git push origin main
+git push origin app-store
 ```
 
 **Step 6: Return to Development**
@@ -178,9 +178,9 @@ git checkout development
 - Release build tested and verified clean
 - No crashes or critical bugs
 
-**Step 1: Ensure You're on Main**
+**Step 1: Ensure You're on App Store Branch**
 ```bash
-git checkout main
+git checkout app-store
 git status  # Verify clean working tree
 ```
 
@@ -210,6 +210,7 @@ git status  # Verify clean working tree
 # Create version tag
 git tag -a v1.0.0 -m "App Store release version 1.0.0"
 git push origin v1.0.0
+git push origin app-store
 ```
 
 ---
@@ -222,7 +223,7 @@ git push origin v1.0.0
 git branch
 
 # Switch branches
-git checkout main
+git checkout app-store
 git checkout development
 
 # Create new feature branch (if needed)
@@ -236,7 +237,7 @@ git merge feature/new-effect
 ### Viewing Differences
 ```bash
 # Compare file between branches
-git diff main development Interlude/Interlude/HomeView.swift
+git diff app-store development Interlude/Interlude/HomeView.swift
 
 # See what changed in a file
 git diff HomeView.swift
@@ -249,7 +250,7 @@ git log --oneline
 ```bash
 # Temporary save (when switching branches with unsaved work)
 git stash
-git checkout main
+git checkout app-store
 git stash pop  # Restore when back
 
 # Permanent save
@@ -323,7 +324,7 @@ git commit -m "Your message"
 
 ## Testing Checklist
 
-### Before Merging to Main
+### Before Merging to App Store Branch
 - [ ] Feature works perfectly in Debug mode
 - [ ] No crashes or errors
 - [ ] Firebase sync working
@@ -331,7 +332,7 @@ git commit -m "Your message"
 - [ ] No console warnings
 
 ### Before App Store Submission
-- [ ] Build in Release mode from `main` branch
+- [ ] Build in Release mode from `app-store` branch
 - [ ] No dev tools visible
 - [ ] Settings button hidden
 - [ ] Info sheet shows only user-facing content
@@ -381,10 +382,10 @@ git commit -m "Your message"
 | **Start coding** | `git checkout development` |
 | **Test dev build** | Xcode: Debug scheme + Play |
 | **Save work** | `git add . && git commit -m "message"` |
-| **Prepare for App Store** | `git checkout main` |
+| **Prepare for App Store** | `git checkout app-store` |
 | **Merge stable feature** | `git merge development` |
 | **Test production** | Xcode: Release scheme + Play |
-| **Build for App Store** | Product > Archive (on main branch) |
+| **Build for App Store** | Product > Archive (on app-store branch) |
 | **Back to coding** | `git checkout development` |
 
 ---
@@ -404,14 +405,14 @@ git commit -m "Your message"
 │                        │ Feature Ready & Tested      │
 │                        ↓                             │
 │  ┌──────────────────────────────────────────────┐   │
-│  │  git checkout main                           │   │
+│  │  git checkout app-store                      │   │
 │  │  git merge development                       │   │
 │  └──────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────┘
                          │
                          ↓
 ┌─────────────────────────────────────────────────────┐
-│                      MAIN                            │
+│                    APP STORE                         │
 │  ┌──────────────────────────────────────────────┐   │
 │  │  Production Code                             │   │
 │  │  • Stable features only                      │   │
@@ -437,7 +438,7 @@ git commit -m "Your message"
 ## App Store Submission Checklist
 
 ### Pre-Submission
-- [ ] All testing completed on `main` branch
+- [ ] All testing completed on `app-store` branch
 - [ ] Release build verified clean (no dev tools)
 - [ ] Version number updated in Xcode
 - [ ] Screenshots prepared (if needed)
@@ -453,7 +454,7 @@ git commit -m "Your message"
 - [ ] iOS deployment target set
 
 ### Build Settings
-- [ ] Archive from `main` branch only
+- [ ] Archive from `app-store` branch only
 - [ ] Release configuration selected
 - [ ] Validation passed in Organizer
 - [ ] Upload successful
@@ -471,16 +472,16 @@ git commit -m "Your message"
 ### DO's ✅
 - Always code on `development` branch
 - Commit frequently with clear messages
-- Test thoroughly before merging to `main`
+- Test thoroughly before merging to `app-store`
 - Use Release builds to verify production readiness
 - Tag releases with version numbers
-- Keep `main` stable and deployable
+- Keep `app-store` stable and deployable
 
 ### DON'Ts ❌
-- Don't code directly on `main`
-- Don't merge untested features to `main`
+- Don't code directly on `app-store`
+- Don't merge untested features to `app-store`
 - Don't submit Debug builds to App Store
-- Don't force push to `main`
+- Don't force push to `app-store`
 - Don't delete `#if DEBUG` flags manually
 - Don't skip testing Release builds
 

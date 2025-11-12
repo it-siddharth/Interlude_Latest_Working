@@ -153,7 +153,7 @@ You should see:
 **When Ready to Submit:**
 
 1. Select destination: **"Any iOS Device (arm64)"** (not a specific device)
-2. Make sure you're on **main** branch: `git checkout main`
+2. Make sure you're on **app-store** branch: `git checkout app-store`
 3. Menu: **Product > Scheme > Interlude** (verify selected)
 4. Menu: **Product > Archive**
 5. Xcode builds using **Release configuration automatically**
@@ -219,7 +219,7 @@ Result: All dev tools visible ✓
 
 ### Testing Production Build
 ```
-Branch: main
+Branch: app-store
 Scheme: Interlude
 Configuration: Release (change in Edit Scheme)
 Destination: Real iPhone (recommended)
@@ -229,7 +229,7 @@ Result: Clean production UI ✓
 
 ### App Store Submission
 ```
-Branch: main
+Branch: app-store
 Scheme: Interlude
 Configuration: Release (automatic)
 Destination: Any iOS Device (arm64)
@@ -300,7 +300,7 @@ Dead Code Stripping: Yes
 
 Before creating archive for App Store:
 
-- [ ] On **main** branch
+- [ ] On **app-store** branch
 - [ ] All changes committed
 - [ ] Version number updated (if needed)
 - [ ] Build number incremented (if resubmitting)
