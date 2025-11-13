@@ -35,17 +35,15 @@ class AudioManager {
     }
     
     private func setupAudioPlayer() {
-        // For now, using a system sound as placeholder
-        // To add custom audio: place your audio file (e.g., "ambient.mp3") in the project
-        // and update the resource name below
+        // AudioManager is a placeholder for future file-based audio
+        // Currently, the app uses MeditativeAudioEngine for procedural audio generation
+        // If you want to add a background audio file in the future:
+        // 1. Add your audio file (e.g., "ambient.mp3") to the Xcode project
+        // 2. Uncomment and update the code below
         
-        // Using a generated ambient tone as a placeholder
-        // You can replace this with: Bundle.main.url(forResource: "your-audio-file", withExtension: "mp3")
-        
-        // Creating a simple ambient sound using system resources
-        // This is a placeholder - user should add their own ambient audio file
+        /*
         guard let soundURL = Bundle.main.url(forResource: "ambient", withExtension: "mp3") else {
-            print("Audio file not found. Add 'ambient.mp3' to your project to enable background music.")
+            print("Audio file not found.")
             return
         }
         
@@ -57,6 +55,7 @@ class AudioManager {
         } catch {
             print("Failed to initialize audio player: \(error.localizedDescription)")
         }
+        */
     }
     
     func play() {

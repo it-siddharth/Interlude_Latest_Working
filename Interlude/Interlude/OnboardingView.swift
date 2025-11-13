@@ -818,9 +818,19 @@ struct OnboardingView: View {
                 .ignoresSafeArea(edges: .bottom)
                 
                 VStack(spacing: 0) {
-                    // Position text at 351px from top
+                    // Position content from top
                     Spacer()
-                        .frame(height: 351)
+                        .frame(height: 200)
+                    
+                    // Sun icon image
+                    Image("sunburst")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 120, height: 120)
+                        .accessibilityHidden(true)
+                    
+                    Spacer()
+                        .frame(height: 50)
                     
                     (Text("Welcome ")
                         .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
