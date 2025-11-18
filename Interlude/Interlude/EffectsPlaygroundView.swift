@@ -26,7 +26,7 @@ struct EffectsPlaygroundView: View {
     // Trail controls
     @State private var trailSize: CGFloat = 60.0
     @State private var trailBlur: CGFloat = 15.0
-    @State private var noiseIntensity: CGFloat = 0.15
+    @State private var noiseIntensity: CGFloat = 0.12
     
     // Audio controls
     @State private var audioEngine = MeditativeAudioEngine()

@@ -45,6 +45,20 @@ class CollisionDetector {
                     print("Failed to restart haptic engine: \(error)")
                 }
             }
+            
+            // Handle engine stopping (important for long-running sessions)
+            hapticEngine?.stoppedHandler = { [weak self] reason in
+                print("Haptic engine stopped: \(reason.rawValue)")
+                // Attempt to restart the engine
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    do {
+                        try self?.hapticEngine?.start()
+                        print("Haptic engine restarted successfully")
+                    } catch {
+                        print("Failed to restart stopped haptic engine: \(error)")
+                    }
+                }
+            }
         } catch {
             print("Failed to create haptic engine: \(error)")
         }
@@ -178,6 +192,17 @@ class CollisionDetector {
     private func triggerHaptic() {
         guard let engine = hapticEngine else { return }
         
+        // Verify engine is running before attempting to play
+        if engine.currentTime <= 0 {
+            // Engine not running, try to restart
+            do {
+                try engine.start()
+            } catch {
+                print("Failed to start haptic engine: \(error)")
+                return
+            }
+        }
+        
         do {
             // Create a longer, more intense haptic pattern
             let intensity = CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0)
@@ -192,10 +217,14 @@ class CollisionDetector {
             )
             
             let pattern = try CHHapticPattern(events: [event], parameters: [])
+            // Create new player each time to prevent resource accumulation
             let player = try engine.makePlayer(with: pattern)
             try player.start(atTime: CHHapticTimeImmediate)
+            // Player will be deallocated after use, preventing memory buildup
         } catch {
             print("Failed to play haptic pattern: \(error)")
+            // If haptic fails, try to restart engine for next time
+            try? engine.start()
         }
     }
     

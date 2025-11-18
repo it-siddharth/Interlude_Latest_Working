@@ -25,7 +25,7 @@ struct HomeView: View {
     @State private var intensity: CGFloat = 1.0
     @State private var scale: CGFloat = 1.0
     @State private var softness: CGFloat = 0.5
-    @State private var noiseIntensity: CGFloat = 0.15
+    @State private var noiseIntensity: CGFloat = 0.12
     @State private var enableTrails: Bool = true
     @State private var trailSize: CGFloat = 60.0
     @State private var trailBlur: CGFloat = 15.0
@@ -75,22 +75,21 @@ struct HomeView: View {
             // Top CTAs
             VStack {
                 HStack {
-                    // Info button (left)
-                    Button(action: {
+                    // Info button (left) - Liquid Glass Style
+                    LiquidGlassButton(action: {
                         showInfoSheet = true
                     }) {
                         Image(systemName: "info.circle.fill")
                             .font(.system(size: 20))
                             .foregroundColor(colorTheme.foregroundColor)
                             .frame(width: 48, height: 48)
-                            .background(Circle().fill(.ultraThinMaterial))
                     }
                     .padding(.leading, 30)
                     
                     Spacer()
                     
-                    // Mute button (right)
-                    Button(action: {
+                    // Volume button (right) - Liquid Glass Style
+                    LiquidGlassButton(action: {
                         if meditativeAudio.isPlaying {
                             meditativeAudio.pause()
                         } else {
@@ -101,7 +100,6 @@ struct HomeView: View {
                             .font(.system(size: 20))
                             .foregroundColor(colorTheme.foregroundColor)
                             .frame(width: 48, height: 48)
-                            .background(Circle().fill(.ultraThinMaterial))
                     }
                     .padding(.trailing, 30)
                 }
@@ -134,7 +132,7 @@ struct HomeView: View {
                     Text(presence.activeUsers.isEmpty ? "WHILE WE WAIT FOR OTHERS, LET'S TAKE A DEEP BREATH." : "THE CANVAS IS NOW BEING SHARED. DRAW TOGETHER.")
                         .font(Font.custom("IBMPlexMono-Medium", size: 16, relativeTo: .caption))
                         .tracking(0) // 0% letter spacing
-                        .foregroundColor(colorTheme.foregroundColor)
+                        .foregroundColor(colorTheme.foregroundColor.opacity(0.5))
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 280)
                     
@@ -212,6 +210,78 @@ struct DiamondShape: Shape {
         path.closeSubpath()
         
         return path
+    }
+}
+
+// Liquid Glass Button Style
+struct LiquidGlassButton<Content: View>: View {
+    let content: Content
+    let action: () -> Void
+    @State private var isPressed = false
+    
+    init(action: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+        self.action = action
+        self.content = content()
+    }
+    
+    var body: some View {
+        Button(action: action) {
+            content
+        }
+        .buttonStyle(LiquidGlassButtonStyle(isPressed: $isPressed))
+    }
+}
+
+struct LiquidGlassButtonStyle: ButtonStyle {
+    @Binding var isPressed: Bool
+    
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                ZStack {
+                    // Base blur layer
+                    Circle()
+                        .fill(.ultraThinMaterial)
+                    
+                    // Gradient overlay for depth
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color.white.opacity(0.15),
+                                    Color.white.opacity(0.05)
+                                ]),
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    
+                    // Border glow
+                    Circle()
+                        .strokeBorder(
+                            LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color.white.opacity(configuration.isPressed ? 0.5 : 0.3),
+                                    Color.white.opacity(configuration.isPressed ? 0.3 : 0.1)
+                                ]),
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.5
+                        )
+                        .shadow(
+                            color: Color.white.opacity(configuration.isPressed ? 0.4 : 0.2),
+                            radius: configuration.isPressed ? 8 : 4,
+                            x: 0,
+                            y: 0
+                        )
+                }
+            )
+            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
+            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { oldValue, newValue in
+                isPressed = newValue
+            }
     }
 }
 

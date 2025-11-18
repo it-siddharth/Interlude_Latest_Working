@@ -80,8 +80,8 @@ class MeditativeAudioEngine {
     
     var dynamicResponseEnabled: Bool = true
     
-    // Audio format
-    private let sampleRate: Double = 44100
+    // Audio format - optimized for lower CPU usage
+    private let sampleRate: Double = 24000 // Reduced from 44100 to prevent HALC overload
     private let channelCount: AVAudioChannelCount = 2
     private var audioFormat: AVAudioFormat {
         AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: channelCount)!
@@ -155,9 +155,9 @@ class MeditativeAudioEngine {
         engine.attach(reverbNode)
         engine.attach(eqNode)
         
-        // Configure reverb for spacious, meditative quality
+        // Configure reverb for spacious, meditative quality (optimized mix ratio)
         reverbNode.loadFactoryPreset(.largeHall)
-        reverbNode.wetDryMix = 35
+        reverbNode.wetDryMix = 20 // Reduced from 35 to lower CPU load and improve clarity
         
         // Configure EQ for warm, mellow tone
         // Low band: gentle boost for warmth
@@ -256,7 +256,7 @@ class MeditativeAudioEngine {
     
     private func startPureDroneMode() {
         // Single continuous tone with slow harmonic shifts
-        let buffer = generateDroneBuffer(frequency: 80, harmonics: 2, duration: 10.0)
+        let buffer = generateDroneBuffer(frequency: 80, harmonics: 1, duration: 4.0) // Reduced harmonics and duration
         scheduleContinuousBuffer(buffer, on: dronePlayerNode)
         // Add gentle melodic bells
         startMelody(scale: [80, 90, 96, 108, 120], interval: 8.0)
@@ -264,8 +264,8 @@ class MeditativeAudioEngine {
     
     private func startAmbientPadsMode() {
         // Layered harmonics with gentle evolution
-        let droneBuffer = generateDroneBuffer(frequency: 72, harmonics: 3, duration: 12.0)
-        let padsBuffer = generateHarmonicPadBuffer(baseFrequency: 144, duration: 15.0)
+        let droneBuffer = generateDroneBuffer(frequency: 72, harmonics: 1, duration: 4.0) // Reduced harmonics
+        let padsBuffer = generateHarmonicPadBuffer(baseFrequency: 144, duration: 6.0) // Further reduced
         
         scheduleContinuousBuffer(droneBuffer, on: dronePlayerNode)
         scheduleContinuousBuffer(padsBuffer, on: padsPlayerNode)
@@ -275,7 +275,7 @@ class MeditativeAudioEngine {
     
     private func startBellsAndDroneMode() {
         // Base drone + touch-triggered bells
-        let buffer = generateDroneBuffer(frequency: 90, harmonics: 2, duration: 10.0)
+        let buffer = generateDroneBuffer(frequency: 90, harmonics: 1, duration: 4.0) // Reduced harmonics
         scheduleContinuousBuffer(buffer, on: dronePlayerNode)
         // Bells are triggered by touch events
         // Soft background melody
@@ -284,10 +284,10 @@ class MeditativeAudioEngine {
     
     private func startBinauralMeditationMode() {
         // Stereo binaural beats + drone + melodic pads
-        let droneBuffer = generateDroneBuffer(frequency: 108, harmonics: 2, duration: 10.0)
-        let binauralBuffer = generateBinauralBuffer(baseFrequency: 200, beatFrequency: 10, duration: 8.0)
+        let droneBuffer = generateDroneBuffer(frequency: 108, harmonics: 1, duration: 4.0) // Reduced harmonics
+        let binauralBuffer = generateBinauralBuffer(baseFrequency: 200, beatFrequency: 10, duration: 4.0) // Further reduced
         // Add melodic harmonic pad for musicality
-        let padsBuffer = generateMelodicPadBuffer(baseFrequency: 216, duration: 16.0)
+        let padsBuffer = generateMelodicPadBuffer(baseFrequency: 216, duration: 6.0) // Further reduced
         
         scheduleContinuousBuffer(droneBuffer, on: dronePlayerNode)
         scheduleContinuousBuffer(binauralBuffer, on: binauralPlayerNode)
@@ -297,8 +297,8 @@ class MeditativeAudioEngine {
     
     private func startDynamicGenerativeMode() {
         // All layers active
-        let droneBuffer = generateDroneBuffer(frequency: 81, harmonics: 3, duration: 10.0)
-        let padsBuffer = generateHarmonicPadBuffer(baseFrequency: 162, duration: 12.0)
+        let droneBuffer = generateDroneBuffer(frequency: 81, harmonics: 2, duration: 4.0) // Reduced harmonics and duration
+        let padsBuffer = generateHarmonicPadBuffer(baseFrequency: 162, duration: 6.0) // Further reduced
         
         scheduleContinuousBuffer(droneBuffer, on: dronePlayerNode)
         scheduleContinuousBuffer(padsBuffer, on: padsPlayerNode)
@@ -368,8 +368,8 @@ class MeditativeAudioEngine {
             return buffer
         }
         
-        // Create a rich harmonic pad with multiple voices
-        let harmonicRatios: [Float] = [1.0, 1.5, 2.0, 2.5, 3.0] // Perfect intervals
+        // Create a rich harmonic pad with multiple voices (reduced from 5 to 3 voices)
+        let harmonicRatios: [Float] = [1.0, 1.5, 2.0] // Perfect intervals - reduced for performance
         var phases: [Float] = Array(repeating: 0, count: harmonicRatios.count)
         
         for frame in 0..<Int(frameCount) {
@@ -380,10 +380,10 @@ class MeditativeAudioEngine {
                 let phaseIncrement = Float(waveTableSize) * frequency / Float(sampleRate)
                 
                 let waveIndex = Int(phases[index].truncatingRemainder(dividingBy: Float(waveTableSize)))
-                let amplitude = 0.15 / Float(harmonicRatios.count)
+                let amplitude = 0.2 / Float(harmonicRatios.count) // Increased slightly to compensate for fewer voices
                 
-                // Mix sine and triangle for richer texture
-                sample += (sineWaveTable[waveIndex] * 0.7 + triangleWaveTable[waveIndex] * 0.3) * amplitude
+                // Use only sine wave for cleaner, less CPU-intensive sound
+                sample += sineWaveTable[waveIndex] * amplitude
                 
                 phases[index] += phaseIncrement
                 if phases[index] >= Float(waveTableSize) {
@@ -413,12 +413,12 @@ class MeditativeAudioEngine {
         }
         
         // Create melodic progression with chord changes
-        // Using pentatonic-inspired intervals for meditative quality
+        // Using pentatonic-inspired intervals for meditative quality (reduced to 2 notes per chord)
         let chordProgression: [(fundamental: Float, intervals: [Float])] = [
-            (baseFrequency, [1.0, 1.5, 2.0]),           // Root chord (0-4s)
-            (baseFrequency * 1.125, [1.0, 1.5, 2.25]), // Second chord (4-8s)
-            (baseFrequency * 1.33, [1.0, 1.5, 2.0]),   // Fifth chord (8-12s)
-            (baseFrequency, [1.0, 1.5, 2.0])            // Back to root (12-16s)
+            (baseFrequency, [1.0, 1.5]),           // Root chord - 2 notes only
+            (baseFrequency * 1.125, [1.0, 1.5]),   // Second chord - 2 notes only
+            (baseFrequency * 1.33, [1.0, 1.5]),    // Fifth chord - 2 notes only
+            (baseFrequency, [1.0, 1.5])            // Back to root - 2 notes only
         ]
         
         let chordDuration = duration / Double(chordProgression.count)
@@ -568,7 +568,7 @@ class MeditativeAudioEngine {
     }
     
     private func generateMelodicTone(frequency: Float, pan: Float) -> AVAudioPCMBuffer {
-        let duration = 3.0 // Longer, more sustained note
+        let duration = 2.0 // Reduced from 3.0 for better performance
         let frameCount = AVAudioFrameCount(duration * sampleRate)
         let buffer = AVAudioPCMBuffer(pcmFormat: audioFormat, frameCapacity: frameCount)!
         buffer.frameLength = frameCount
@@ -588,8 +588,8 @@ class MeditativeAudioEngine {
         for frame in 0..<Int(frameCount) {
             let waveIndex = Int(phase.truncatingRemainder(dividingBy: Float(waveTableSize)))
             
-            // Mix sine with a touch of triangle for warmth
-            var sample = sineWaveTable[waveIndex] * 0.8 + triangleWaveTable[waveIndex] * 0.2
+            // Use pure sine for cleaner, less CPU-intensive sound
+            var sample = sineWaveTable[waveIndex]
             
             // Gentle ADSR envelope
             let time = Float(frame) / Float(sampleRate)
@@ -648,7 +648,7 @@ class MeditativeAudioEngine {
     }
     
     private func generateBellTone(frequency: Float, pan: Float) -> AVAudioPCMBuffer {
-        let duration = 2.5 // Bell decay time
+        let duration = 1.5 // Bell decay time - reduced from 2.5 for performance
         let frameCount = AVAudioFrameCount(duration * sampleRate)
         let buffer = AVAudioPCMBuffer(pcmFormat: audioFormat, frameCapacity: frameCount)!
         buffer.frameLength = frameCount

@@ -16,16 +16,17 @@ struct OnboardingView: View {
     @State private var topSafeAreaInset: CGFloat = 0
     @State private var screen4Blobs: [DemoBlob] = []
     @State private var screen5Blobs: [DemoBlob] = []
-    @Environment(\.dismiss) var dismiss
+    @State private var showSettings = false
+    @State private var noiseIntensity: CGFloat = 0.12
     
     private let onboardingManager = OnboardingManager.shared
-    private let colorTheme: ColorThemeManager = {
+    @State private var colorTheme: ColorThemeManager = {
         let theme = ColorThemeManager()
         // Warmer color palette for onboarding
         theme.colorA = Color(red: 1.0, green: 0.4, blue: 0.7)      // Warm pink/magenta
         theme.colorB = Color(red: 1.0, green: 0.6, blue: 0.45)     // Coral/peach
         theme.colorC = Color(red: 1.0, green: 0.85, blue: 0.5)     // Warm yellow
-        theme.bgColor = Color(red: 0.25, green: 0.15, blue: 0.35)  // Warm deep purple
+        theme.bgColor = Color(red: 1.0, green: 0.910, blue: 0.502)  // #FFE880 - Lighter yellow
         return theme
     }()
     
@@ -57,18 +58,16 @@ struct OnboardingView: View {
                     case 1:
                         Screen2()
                     case 2:
-                        Screen3()
-                    case 3:
                         Screen4()
-                    case 4:
+                    case 3:
                         Screen5()
-                    case 5:
+                    case 4:
                         Screen6()
-                    case 6:
+                    case 5:
                         Screen7()
-                    case 7:
+                    case 6:
                         Screen8()
-                    case 8:
+                    case 7:
                         Screen9()
                     default:
                         EmptyView()
@@ -81,10 +80,18 @@ struct OnboardingView: View {
             .onPreferenceChange(HeaderHeightPreferenceKey.self) { newValue in
                 headerHeight = newValue
             }
+            
+            // Settings button removed for release build
         }
         .background(TopSafeAreaReader())
         .onPreferenceChange(TopSafeAreaPreferenceKey.self) { newValue in
             topSafeAreaInset = newValue
+        }
+        .sheet(isPresented: $showSettings) {
+            OnboardingSettingsView(
+                colorTheme: colorTheme,
+                noiseIntensity: $noiseIntensity
+            )
         }
     }
     
@@ -113,7 +120,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: false, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -135,11 +142,40 @@ struct OnboardingView: View {
                 .frame(height: screenHeight)
                 .ignoresSafeArea(edges: .bottom)
                 
-                // Content layer with wireframe spacing
+                // Content layer with new layout order
                 VStack(spacing: 0) {
-                    // 60px gap after header
+                    // Gap after header (adjusted for new layout)
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
+                    
+                    // Main text - positioned at top
+                    Text("What if connection\nrequired nothing but\nshowing up?")
+                        .font(Font.custom("NanumMyeongjoBold", size: 40, relativeTo: .largeTitle))
+                        .tracking(-2.04)
+                        .foregroundColor(.black)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 30)
+                    
+                    // Gap before "NO LIKES" text
+                    Spacer()
+                        .frame(height: 30)
+                    
+                    // "NO LIKES. NO FOLLOWS. JUST PRESENCE." text
+                    Text("NO LIKES. NO FOLLOWS.\nJUST PRESENCE.")
+                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                        .foregroundColor(.black)
+                        .multilineTextAlignment(.center)
+                        .textCase(.uppercase)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 280)
+                        .lineSpacing(6)
+                    
+                    // Gap before hero image (small gap for overlap effect)
+                    Spacer()
+                        .frame(height: 10)
                     
                     // Hero image - EDGE TO EDGE (full width, ignoring safe areas)
                     Image("hero image")
@@ -148,31 +184,10 @@ struct OnboardingView: View {
                         .frame(width: geometry.size.width, height: heroHeight)
                         .clipped()
                     
-                    // 70px gap
                     Spacer()
-                        .frame(height: 70)
                     
-                    // Main text - full sentence
-                    Text("What if connection\nrequired nothing but\nshowing up?")
-                        .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
-                        .tracking(-2.04)
-                        .foregroundColor(.black)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(nil)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 30)
-                    
-                    // 50px gap
-                    Spacer()
-                        .frame(height: 50)
-                    
-                    // Tap and hold component (text + button together)
-                    VStack(spacing: 20) {
-                        Text("TAP AND HOLD TO PROCEED.")
-                            .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
-                            .foregroundColor(.black)
-                            .tracking(0)
-                        
+                    // Tap and hold component (button + text together)
+                    VStack(spacing: 26) {
                         TapAndHoldButton(
                             isHolding: $isHoldingButton,
                             progress: $holdProgress,
@@ -182,11 +197,16 @@ struct OnboardingView: View {
                                 }
                             }
                         )
+                        
+                        Text("tap and hold to proceed.")
+                            .font(Font.custom("IBMPlexMono-Medium", size: 12, relativeTo: .caption))
+                            .foregroundColor(.white)
+                            .textCase(.uppercase)
                     }
                     
-                    // 90px bottom padding
+                    // 70px bottom padding (reduced from 90 to move button up)
                     Spacer()
-                        .frame(height: 90)
+                        .frame(height: 70)
                 }
             }
         }
@@ -209,7 +229,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: false, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -232,7 +252,7 @@ struct OnboardingView: View {
                 .ignoresSafeArea(edges: .bottom)
                 
                 VStack {
-                    Spacer(minLength: 0)
+                    Spacer()
                     
                     Text("Digital spaces feel cold.\nLet's make one warm.")
                         .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
@@ -242,10 +262,11 @@ struct OnboardingView: View {
                         .padding(.horizontal, 30)
                         .fixedSize(horizontal: false, vertical: true)
                     
-                    Spacer(minLength: 0)
+                    Spacer()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .offset(y: -(headerHeight + topSafeAreaInset) / 2)
+                .padding(.top, headerHeight + topSafeAreaInset)
+                .padding(.bottom, 200) // Account for button area
                 
                 VStack(spacing: 20) {
                     Text("TAP TO PROCEED.")
@@ -281,7 +302,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: false, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -353,7 +374,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: false, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -377,12 +398,6 @@ struct OnboardingView: View {
                 
                 TrailView(blobs: screen4Blobs)
                     .ignoresSafeArea()
-                
-                // Noise texture layer on top of trails
-                NoiseTextureView(intensity: 0.15)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                    .blendMode(.overlay)
             
             VStack(spacing: 26) {
                 Text("HOW IT WORKS")
@@ -438,7 +453,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: false, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -462,12 +477,6 @@ struct OnboardingView: View {
                 
                 TrailView(blobs: screen5Blobs)
                     .ignoresSafeArea()
-                
-                // Noise texture layer on top of trails
-                NoiseTextureView(intensity: 0.15)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                    .blendMode(.overlay)
             
             VStack(spacing: 26) {
                 Text("HOW IT WORKS")
@@ -523,7 +532,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: false, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -544,8 +553,8 @@ struct OnboardingView: View {
                 }
                 .frame(height: screenHeight)
                 .ignoresSafeArea(edges: .bottom)
-                
-                VStack(spacing: 26) {
+            
+            VStack(spacing: 26) {
                     Text("HOW IT WORKS")
                         .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .subheadline))
                         .foregroundColor(.black)
@@ -595,7 +604,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
 
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: false, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -618,20 +627,20 @@ struct OnboardingView: View {
 
                 VStack(spacing: 0) {
                     VStack(spacing: 36) {
-                        Image("notif")
+                        Image("notifnew")
                             .resizable()
                             .scaledToFit()
                             .frame(width: min(geometry.size.width - 60, 320))
                             .accessibilityHidden(true)
 
-                        Text("Notifications suck.\nThis app only has 1.")
+                        Text("A single daily reminder.")
                             .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
                             .tracking(-2.04)
                             .foregroundColor(.black)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 320)
 
-                        Text("COME TO THIS APP WHENEVER.\nI HOPE YOU DO.\n\nBUT I ASK YOU COME TO THIS APP ONLY ONCE. COST OF COMMUNITY IS INCONVENIENCE SO ALLOW ME TO DISTURB YOU FOR A MOMENT OF SERENDIPITY.")
+                        Text("A SOFT REMINDER THIS SPACE IS HERE. COME WHEN YOU'RE READY. NO URGENCY. NO PRESSURE.\n\nJUST PRESENCE.")
                             .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
                             .foregroundColor(.black)
                             .multilineTextAlignment(.center)
@@ -694,7 +703,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
 
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: false, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -725,7 +734,7 @@ struct OnboardingView: View {
                         )
                         .frame(width: min(geometry.size.width - 60, 320))
 
-                        Text("Choose your moniker.\nBe who you want to be.")
+                        Text("Choose your display name")
                             .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
                             .tracking(-2.04)
                             .foregroundColor(.black)
@@ -795,7 +804,7 @@ struct OnboardingView: View {
                     Spacer()
                         .frame(height: gradientStart)
                     
-                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: true, allowDrawing: false)
+                    MeshGradientView(colorTheme: colorTheme, showSettings: .constant(false), showNoise: false, allowDrawing: false)
                         .frame(height: gradientHeight)
                         .mask(
                             LinearGradient(
@@ -817,25 +826,32 @@ struct OnboardingView: View {
                 .frame(height: screenHeight)
                 .ignoresSafeArea(edges: .bottom)
                 
-                VStack(spacing: 0) {
-                    // Position text at 351px from top
+                VStack {
                     Spacer()
-                        .frame(height: 351)
                     
-                    (Text("Welcome ")
-                        .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
-                    +
-                    Text(username)
-                        .font(Font.custom("NanumMyeongjoBold", size: 34, relativeTo: .largeTitle))
-                    +
-                    Text(".\nTake a deep breath.\n\nEverything's going\nto be okay.")
-                        .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
-                    )
-                    .tracking(-2.04)
-                    .foregroundColor(.black)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(5)
-                    .padding(.horizontal, 30)
+                    VStack(spacing: 50) {
+                        // Sun icon image
+                        Image("sunburst")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 120, height: 120)
+                            .accessibilityHidden(true)
+                        
+                        (Text("Welcome ")
+                            .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
+                        +
+                        Text(username)
+                            .font(Font.custom("NanumMyeongjoBold", size: 34, relativeTo: .largeTitle))
+                        +
+                        Text(".\nTake a deep breath.\n\nThere is no rush.\nAll that matters is now.")
+                            .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
+                        )
+                        .tracking(-2.04)
+                        .foregroundColor(.black)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(5)
+                        .padding(.horizontal, 30)
+                    }
                     
                     Spacer()
                 }
@@ -844,10 +860,9 @@ struct OnboardingView: View {
         }
         .ignoresSafeArea()
         .onAppear {
-            // Wait 3 seconds, then dismiss immediately
+            // Wait 3 seconds, then complete onboarding
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
                 onboardingManager.completeOnboarding()
-                dismiss()
             }
         }
     }
@@ -1025,25 +1040,24 @@ private struct TrailView: View {
 struct OnboardingHeader: View {
     var body: some View {
         HStack(spacing: 10) {
-            // Left decorative image
+            // Left decorative image (20% smaller)
             Image("left decor")
                 .resizable()
                 .scaledToFit()
-                .frame(height: 11)
+                .frame(height: 8.8)
             
-            Text("INTERLUDE")
-                .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .subheadline))
+            Text("Interlude")
+                .font(Font.custom("Miss Fajardose", size: 32, relativeTo: .title))
                 .foregroundColor(.black)
-                .tracking(0)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .allowsTightening(true)
             
-            // Right decorative image
+            // Right decorative image (20% smaller)
             Image("right decor")
                 .resizable()
                 .scaledToFit()
-                .frame(height: 11)
+                .frame(height: 8.8)
         }
         .padding(.horizontal, 60)
     }
@@ -1057,25 +1071,27 @@ struct TapAndHoldButton: View {
     let onComplete: () -> Void
     
     @State private var timer: Timer?
-    private let holdDuration: CGFloat = 1.5
+    @State private var lastHapticProgress: CGFloat = 0
+    private let holdDuration: CGFloat = 1.0
+    private let buttonSize: CGFloat = 71
     
     var body: some View {
         ZStack {
+            // White background circle
+            Circle()
+                .fill(Color.white)
+                .frame(width: buttonSize, height: buttonSize)
+            
+            // Black fill circle that grows from center
             Circle()
                 .fill(Color.black)
-                .frame(width: 54, height: 54)
+                .frame(width: buttonSize, height: buttonSize)
+                .scaleEffect(progress)
             
-            // Arrow icon
-            Image(systemName: "chevron.right")
-                .font(.system(size: 20, weight: .medium))
-                .foregroundColor(.white)
-            
-            // Progress ring
-            Circle()
-                .trim(from: 0, to: progress)
-                .stroke(Color.white, lineWidth: 3)
-                .frame(width: 54, height: 54)
-                .rotationEffect(.degrees(-90))
+            // Arrow icon - color changes based on progress
+            Image(systemName: "arrow.right")
+                .font(.system(size: 22, weight: .medium))
+                .foregroundColor(progress > 0.5 ? .white : .black)
         }
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
@@ -1092,14 +1108,28 @@ struct TapAndHoldButton: View {
     
     private func startHolding() {
         isHolding = true
+        lastHapticProgress = 0
         
-        // Trigger haptic feedback
-        let impact = UIImpactFeedbackGenerator(style: .rigid)
+        // Initial haptic feedback
+        let impact = UIImpactFeedbackGenerator(style: .medium)
         impact.impactOccurred()
         
-        timer = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
-            progress += 0.02 / holdDuration
+        timer = Timer.scheduledTimer(withTimeInterval: 0.016, repeats: true) { _ in
+            withAnimation(.easeOut(duration: 0.016)) {
+                progress += 0.016 / holdDuration
+            }
+            
+            // Smoother progressive haptics at 50% only
+            if progress >= 0.5 && lastHapticProgress < 0.5 {
+                let impact = UIImpactFeedbackGenerator(style: .light)
+                impact.impactOccurred()
+                lastHapticProgress = 0.5
+            }
+            
             if progress >= 1.0 {
+                // Final completion haptic
+                let impact = UIImpactFeedbackGenerator(style: .medium)
+                impact.impactOccurred()
                 stopHolding()
                 onComplete()
             }
@@ -1110,6 +1140,7 @@ struct TapAndHoldButton: View {
         isHolding = false
         timer?.invalidate()
         timer = nil
+        lastHapticProgress = 0
         withAnimation(.easeOut(duration: 0.3)) {
             progress = 0
         }
@@ -1207,6 +1238,117 @@ private struct OnboardingDiamondShape: Shape {
         path.addLine(to: CGPoint(x: cx - halfWidth, y: cy))
         path.closeSubpath()
         return path
+    }
+}
+
+// MARK: - Onboarding Settings View
+
+struct OnboardingSettingsView: View {
+    @Environment(\.dismiss) var dismiss
+    @Bindable var colorTheme: ColorThemeManager
+    @Binding var noiseIntensity: CGFloat
+    
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                // Background with current theme
+                colorTheme.bgColor
+                    .ignoresSafeArea()
+                
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 30) {
+                        // MARK: - Colors Section
+                        VStack(alignment: .leading, spacing: 15) {
+                            Text("Colors")
+                                .font(.title2)
+                                .fontWeight(.bold)
+                                .foregroundColor(colorTheme.foregroundColor)
+                            
+                            OnboardingColorRow(label: "Color A", color: $colorTheme.colorA, foregroundColor: colorTheme.foregroundColor)
+                            OnboardingColorRow(label: "Color B", color: $colorTheme.colorB, foregroundColor: colorTheme.foregroundColor)
+                            OnboardingColorRow(label: "Color C", color: $colorTheme.colorC, foregroundColor: colorTheme.foregroundColor)
+                            OnboardingColorRow(label: "Background", color: $colorTheme.bgColor, foregroundColor: colorTheme.foregroundColor)
+                        }
+                        
+                        Divider()
+                            .background(colorTheme.foregroundColor.opacity(0.3))
+                        
+                        // MARK: - Noise Intensity Section
+                        VStack(alignment: .leading, spacing: 15) {
+                            Text("Noise")
+                                .font(.title2)
+                                .fontWeight(.bold)
+                                .foregroundColor(colorTheme.foregroundColor)
+                            
+                            OnboardingParameterSlider(
+                                icon: "aqi.low",
+                                label: "Intensity",
+                                value: $noiseIntensity,
+                                range: 0.0...1.0,
+                                foregroundColor: colorTheme.foregroundColor
+                            )
+                        }
+                    }
+                    .padding(30)
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(action: {
+                        dismiss()
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 28))
+                            .foregroundColor(colorTheme.foregroundColor)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Onboarding Settings Helper Components
+
+struct OnboardingParameterSlider: View {
+    let icon: String
+    let label: String
+    @Binding var value: CGFloat
+    let range: ClosedRange<CGFloat>
+    var foregroundColor: Color = .white
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: icon)
+                    .foregroundColor(foregroundColor.opacity(0.7))
+                    .frame(width: 24)
+                Text("\(label): \(String(format: "%.2f", value))")
+                    .foregroundColor(foregroundColor)
+                Spacer()
+            }
+            .font(.body)
+            
+            Slider(value: $value, in: range)
+                .tint(foregroundColor.opacity(0.8))
+        }
+    }
+}
+
+struct OnboardingColorRow: View {
+    let label: String
+    @Binding var color: Color
+    var foregroundColor: Color = .white
+    
+    var body: some View {
+        HStack {
+            Text(label)
+                .foregroundColor(foregroundColor)
+            Spacer()
+            ColorPicker("", selection: $color)
+                .labelsHidden()
+        }
     }
 }
 

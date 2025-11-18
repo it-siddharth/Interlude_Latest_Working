@@ -15,7 +15,7 @@ struct MeshGradientView: View {
     @State private var intensity: CGFloat = 1.0
     @State private var scale: CGFloat = 1.0
     @State private var softness: CGFloat = 0.5
-    @State private var noiseIntensity: CGFloat = 0.15
+    @State private var noiseIntensity: CGFloat = 0.12
     
     // Trail System
     @State private var trails: [TrailBlob] = []
