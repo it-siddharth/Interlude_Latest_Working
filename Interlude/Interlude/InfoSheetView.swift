@@ -10,6 +10,7 @@ import StoreKit
 
 struct InfoSheetView: View {
     @Environment(\.dismiss) var dismiss
+    @Environment(\.openURL) var openURL
     @Bindable var colorTheme: ColorThemeManager
     
     #if DEBUG
@@ -97,9 +98,11 @@ struct InfoSheetView: View {
                     
                     // Action buttons
                     VStack(spacing: 16) {
-                        // Suggestion button (no action)
+                        // Suggestion button (opens email)
                         Button(action: {
-                            // Placeholder - no action
+                            if let url = URL(string: "mailto:mail@itsiddharth.com") {
+                                openURL(url)
+                            }
                         }) {
                             ZStack(alignment: .leading) {
                                 RoundedRectangle(cornerRadius: 12)
@@ -135,44 +138,44 @@ struct InfoSheetView: View {
                         Button(action: {
                             requestAppStoreReview()
                         }) {
-                            ZStack(alignment: .leading) {
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color.black.opacity(0.9))
-                                
-                                HStack(spacing: 16) {
-                                    // Star icon with circular background
-                                    ZStack {
-                                        Circle()
-                                            .fill(Color.white.opacity(0.2))
-                                            .frame(width: 42, height: 42)
-                                        
-                                        Image(systemName: "star.fill")
-                                            .font(.system(size: 18))
-                                            .foregroundColor(.white)
-                                    }
+                            HStack(spacing: 16) {
+                                // Star icon with gray circular background
+                                ZStack {
+                                    Circle()
+                                        .fill(Color.gray.opacity(0.2))
+                                        .frame(width: 56, height: 56)
                                     
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text("LIKE THE APP?")
-                                            .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .body))
-                                            .foregroundColor(.white)
-                                            .multilineTextAlignment(.leading)
-                                        
-                                        Text("PLS DROP A RATING.\nITS FREE.")
-                                            .font(Font.custom("IBMPlexMono-Medium", size: 10, relativeTo: .caption))
-                                            .foregroundColor(.white.opacity(0.8))
-                                            .lineSpacing(2)
-                                            .multilineTextAlignment(.leading)
-                                    }
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "arrow.right")
-                                        .font(.system(size: 18, weight: .medium))
-                                        .foregroundColor(.white)
+                                    Image(systemName: "star.fill")
+                                        .font(.system(size: 22))
+                                        .foregroundColor(.black)
                                 }
-                                .padding(.horizontal, 24)
-                                .padding(.vertical, 28)
+                                
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("LIKE THE APP?")
+                                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .body))
+                                        .foregroundColor(.black)
+                                        .multilineTextAlignment(.leading)
+                                    
+                                    Text("PLS DROP A RATING.\nITS FREE.")
+                                        .font(Font.custom("IBMPlexMono-Medium", size: 11, relativeTo: .caption))
+                                        .foregroundColor(.black.opacity(0.7))
+                                        .lineSpacing(2)
+                                        .multilineTextAlignment(.leading)
+                                }
+                                
+                                Spacer()
+                                
+                                Image(systemName: "arrow.right")
+                                    .font(.system(size: 18, weight: .medium))
+                                    .foregroundColor(.black)
                             }
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 16)
+                            .background(
+                                RoundedRectangle(cornerRadius: 16)
+                                    .fill(Color.white)
+                                    .shadow(color: Color.black.opacity(0.05), radius: 8, x: 0, y: 2)
+                            )
                         }
                         .padding(.horizontal, 30)
                         
@@ -240,10 +243,12 @@ struct InfoSheetView: View {
                             .font(Font.custom("IBMPlexMono-Medium", size: 11, relativeTo: .caption))
                             .foregroundColor(.black.opacity(0.6))
                         
-                        Text("SIDDHARTH")
-                            .font(Font.custom("IBMPlexMono-Medium", size: 11, relativeTo: .caption))
-                            .foregroundColor(.black)
-                            .underline()
+                        Link(destination: URL(string: "https://x.com/itsiddharth_")!) {
+                            Text("SIDDHARTH")
+                                .font(Font.custom("IBMPlexMono-Medium", size: 11, relativeTo: .caption))
+                                .foregroundColor(.black)
+                                .underline()
+                        }
                     }
                     .padding(.top, 10)
                     .padding(.bottom, 30)

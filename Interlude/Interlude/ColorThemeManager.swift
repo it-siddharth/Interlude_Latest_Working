@@ -12,7 +12,7 @@ class ColorThemeManager {
     var colorA: Color = Color(red: 1.0, green: 0.4, blue: 0.7)      // #FF66B2 - Warm pink/magenta
     var colorB: Color = Color(red: 1.0, green: 0.6, blue: 0.45)     // #FF9973 - Coral/peach
     var colorC: Color = Color(red: 1.0, green: 0.85, blue: 0.5)     // #FFD980 - Warm yellow
-    var bgColor: Color = Color(red: 0.25, green: 0.15, blue: 0.35)  // #402659 - Warm deep purple
+    var bgColor: Color = Color(red: 1.0, green: 0.910, blue: 0.502) // #FFE880 - Lighter yellow
     
     // Computed property to determine if background is dark
     var isDarkBackground: Bool {

@@ -51,6 +51,7 @@
 		<string>NanumMyeongjo-Regular.ttf</string>
 		<string>NanumMyeongjo-Bold.ttf</string>
 		<string>IBMPlexMono-Medium.ttf</string>
+		<string>MissFajardose-Regular.ttf</string>
 	</array>
 	<key>NSUserNotificationsUsageDescription</key>
 	<string>Interlude sends one daily notification to invite you to a moment of serendipity with others.</string>

@@ -25,7 +25,7 @@ struct HomeView: View {
     @State private var intensity: CGFloat = 1.0
     @State private var scale: CGFloat = 1.0
     @State private var softness: CGFloat = 0.5
-    @State private var noiseIntensity: CGFloat = 0.15
+    @State private var noiseIntensity: CGFloat = 0.12
     @State private var enableTrails: Bool = true
     @State private var trailSize: CGFloat = 60.0
     @State private var trailBlur: CGFloat = 15.0
@@ -132,7 +132,7 @@ struct HomeView: View {
                     Text(presence.activeUsers.isEmpty ? "WHILE WE WAIT FOR OTHERS, LET'S TAKE A DEEP BREATH." : "THE CANVAS IS NOW BEING SHARED. DRAW TOGETHER.")
                         .font(Font.custom("IBMPlexMono-Medium", size: 16, relativeTo: .caption))
                         .tracking(0) // 0% letter spacing
-                        .foregroundColor(colorTheme.foregroundColor)
+                        .foregroundColor(colorTheme.foregroundColor.opacity(0.5))
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 280)
                     

@@ -16,20 +16,27 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var onboardingManager = OnboardingManager.shared
-    @State private var showOnboarding = false
+    @State private var hasCompletedOnboarding = OnboardingManager.shared.hasCompletedOnboarding
     
     var body: some View {
-        HomeView()
-            .ignoresSafeArea()
-            .fullScreenCover(isPresented: $showOnboarding) {
+        ZStack {
+            if hasCompletedOnboarding {
+                HomeView()
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+            } else {
                 OnboardingView()
+                    .transition(.opacity)
+                    .onDisappear {
+                        hasCompletedOnboarding = OnboardingManager.shared.hasCompletedOnboarding
+                    }
             }
-            .onAppear {
-                if !onboardingManager.hasCompletedOnboarding {
-                    showOnboarding = true
-                }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OnboardingCompleted"))) { _ in
+            withAnimation(.easeInOut(duration: 0.6)) {
+                hasCompletedOnboarding = true
             }
+        }
     }
 }
 

@@ -42,6 +42,9 @@ class OnboardingManager {
     func completeOnboarding() {
         hasCompletedOnboarding = true
         
+        // Notify ContentView to transition to HomeView
+        NotificationCenter.default.post(name: NSNotification.Name("OnboardingCompleted"), object: nil)
+        
         // Trigger Firebase authentication with username
         let firebaseManager = FirebaseManager.shared
         firebaseManager.authenticateAnonymously(username: username) { result in
@@ -86,13 +89,13 @@ class OnboardingManager {
             center.removePendingNotificationRequests(withIdentifiers: [self.dailyNotificationIdentifier])
             let content = UNMutableNotificationContent()
             content.title = "Interlude"
-            content.body = "It's 9:00 AM in Pacific Time. Come draw with us."
+            content.body = "It's 10:00 AM. Come draw with us."
             content.sound = .default
             
             var components = DateComponents()
-            components.hour = 9
+            components.hour = 10
             components.minute = 0
-            components.timeZone = TimeZone(identifier: "America/Los_Angeles")
+            // No timezone specified - uses user's local timezone
             
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
             let request = UNNotificationRequest(identifier: self.dailyNotificationIdentifier, content: content, trigger: trigger)
