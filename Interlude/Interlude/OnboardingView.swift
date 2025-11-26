@@ -16,6 +16,22 @@ struct OnboardingView: View {
     @State private var topSafeAreaInset: CGFloat = 0
     @State private var screen4Blobs: [DemoBlob] = []
     @State private var screen5Blobs: [DemoBlob] = []
+    
+    // User-drawn trails for Screen 3 (Screen4 function)
+    @State private var screen4UserTrails: [OnboardingTrailPoint] = []
+    @State private var screen4LastTouchPosition: CGPoint = .zero
+    @State private var screen4TrailStartTime: Date = Date()
+    @State private var screen4HasStartedDrawing: Bool = false
+    
+    // User-drawn trails for Screen 4 (Screen5 function) with collision detection
+    @State private var screen5UserTrails: [OnboardingTrailPoint] = []
+    @State private var screen5LastTouchPosition: CGPoint = .zero
+    @State private var screen5TrailStartTime: Date = Date()
+    @State private var screen5ParticleBursts: [OnboardingParticleBurst] = []
+    @State private var screen5LastCollisionTime: Date = Date.distantPast
+    
+    // Screen 9 blur-to-sharp animation
+    @State private var screen9BlurAmount: CGFloat = 15.0
     @State private var showSettings = false
     @State private var noiseIntensity: CGFloat = 0.12
     
@@ -41,47 +57,62 @@ struct OnboardingView: View {
                     .ignoresSafeArea()
             }
             
-            // Content
-            VStack(spacing: 0) {
-                // Header with logo (most screens)
-                if currentScreen != 9 {
-                    OnboardingHeader()
-                        .padding(.top, 60)
-                        .background(HeaderHeightReader())
-                }
-                
-                // Screen content
+            // For screens with full-screen canvas (Screen4, Screen5, Screen6), render them directly
+            // so their canvas can extend to the true top of the screen and content aligns consistently
+            if currentScreen == 2 || currentScreen == 3 || currentScreen == 4 {
+                // Full-screen content layer
                 Group {
-                    switch currentScreen {
-                    case 0:
-                        Screen1()
-                    case 1:
-                        Screen2()
-                    case 2:
+                    if currentScreen == 2 {
                         Screen4()
-                    case 3:
+                    } else if currentScreen == 3 {
                         Screen5()
-                    case 4:
+                    } else {
                         Screen6()
-                    case 5:
-                        Screen7()
-                    case 6:
-                        Screen8()
-                    case 7:
-                        Screen9()
-                    default:
-                        EmptyView()
                     }
                 }
                 
-                Spacer(minLength: 0)
+                // Header as overlay (so canvas can draw behind it)
+                VStack {
+                    OnboardingHeader()
+                        .padding(.top, 60)
+                        .background(HeaderHeightReader())
+                    Spacer()
+                }
+            } else {
+                // Standard VStack layout for other screens
+                VStack(spacing: 0) {
+                    // Header with logo (most screens)
+                    if currentScreen != 9 {
+                        OnboardingHeader()
+                            .padding(.top, 60)
+                            .background(HeaderHeightReader())
+                    }
+                    
+                    // Screen content
+                    Group {
+                        switch currentScreen {
+                        case 0:
+                            Screen1()
+                        case 1:
+                            Screen2()
+                        case 5:
+                            Screen7()
+                        case 6:
+                            Screen8()
+                        case 7:
+                            Screen9()
+                        default:
+                            EmptyView()
+                        }
+                    }
+                    
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .onPreferenceChange(HeaderHeightPreferenceKey.self) { newValue in
-                headerHeight = newValue
-            }
-            
-            // Settings button removed for release build
+        }
+        .onPreferenceChange(HeaderHeightPreferenceKey.self) { newValue in
+            headerHeight = newValue
         }
         .background(TopSafeAreaReader())
         .onPreferenceChange(TopSafeAreaPreferenceKey.self) { newValue in
@@ -150,7 +181,7 @@ struct OnboardingView: View {
                     
                     // Main text - positioned at top
                     Text("What if connection\nrequired nothing but\nshowing up?")
-                        .font(Font.custom("NanumMyeongjoBold", size: 40, relativeTo: .largeTitle))
+                        .font(Font.custom("NanumMyeongjoBold", size: 40))
                         .tracking(-2.04)
                         .foregroundColor(.black)
                         .multilineTextAlignment(.center)
@@ -164,7 +195,7 @@ struct OnboardingView: View {
                     
                     // "NO LIKES. NO FOLLOWS. JUST PRESENCE." text
                     Text("NO LIKES. NO FOLLOWS.\nJUST PRESENCE.")
-                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                        .font(Font.custom("IBMPlexMono-Medium", size: 14))
                         .foregroundColor(.black)
                         .multilineTextAlignment(.center)
                         .textCase(.uppercase)
@@ -199,7 +230,7 @@ struct OnboardingView: View {
                         )
                         
                         Text("tap and hold to proceed.")
-                            .font(Font.custom("IBMPlexMono-Medium", size: 12, relativeTo: .caption))
+                            .font(Font.custom("IBMPlexMono-Medium", size: 12))
                             .foregroundColor(.white)
                             .textCase(.uppercase)
                     }
@@ -255,7 +286,7 @@ struct OnboardingView: View {
                     Spacer()
                     
                     Text("Digital spaces feel cold.\nLet's make one warm.")
-                        .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
+                        .font(Font.custom("NanumMyeongjo", size: 34))
                         .tracking(-2.04)
                         .foregroundColor(.black)
                         .multilineTextAlignment(.center)
@@ -270,7 +301,7 @@ struct OnboardingView: View {
                 
                 VStack(spacing: 20) {
                     Text("TAP TO PROCEED.")
-                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                        .font(Font.custom("IBMPlexMono-Medium", size: 12))
                         .foregroundColor(.black)
                     
                     TapButton {
@@ -328,7 +359,7 @@ struct OnboardingView: View {
                     Spacer(minLength: 0)
                     
                     Text("No likes. No follows.\nJust presence.")
-                        .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
+                        .font(Font.custom("NanumMyeongjo", size: 34))
                         .tracking(-2.04)
                         .foregroundColor(.black)
                         .multilineTextAlignment(.center)
@@ -342,7 +373,7 @@ struct OnboardingView: View {
                 
                 VStack(spacing: 20) {
                     Text("TAP TO PROCEED.")
-                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                        .font(Font.custom("IBMPlexMono-Medium", size: 12))
                         .foregroundColor(.black)
                     
                     TapButton {
@@ -358,7 +389,7 @@ struct OnboardingView: View {
         .ignoresSafeArea()
     }
     
-    // MARK: - Screen 4
+    // MARK: - Screen 4 (Screen 3 in user terms - User-drawn trails)
     @ViewBuilder
     private func Screen4() -> some View {
         GeometryReader { geometry in
@@ -396,48 +427,133 @@ struct OnboardingView: View {
                 .frame(height: screenHeight)
                 .ignoresSafeArea(edges: .bottom)
                 
-                TrailView(blobs: screen4Blobs)
-                    .ignoresSafeArea()
-            
-            VStack(spacing: 26) {
-                Text("HOW IT WORKS")
-                    .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .subheadline))
-                    .foregroundColor(.black)
-                    .tracking(0)
-                
-                Text("Your screen,\na global canvas.\nDraw what you feel.")
-                    .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
-                    .tracking(-2.04)
-                    .foregroundColor(.black)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 280)
-                    .padding(.horizontal, 30)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .offset(y: -60)
-            
-            VStack(spacing: 20) {
-                Text("TAP TO PROCEED.")
-                    .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
-                    .foregroundColor(.black)
-                
-                TapButton {
-                    withAnimation {
-                        currentScreen += 1
+                // Trail canvas - extends into safe area for full-screen drawing
+                GeometryReader { canvasGeometry in
+                    TimelineView(.animation) { context in
+                        // Use relative time for user trails
+                        let relativeTime = context.date.timeIntervalSince(screen4TrailStartTime)
+                        
+                        Canvas { ctx, size in
+                            // Use canvas size directly
+                            let renderSize = size
+                        
+                            // Only show user-drawn trail (no auto trail)
+                            for (index, point) in screen4UserTrails.enumerated().reversed() {
+                                let age = relativeTime - point.time
+                                guard age < 3.0 else { continue }
+                                
+                                let opacity = (1.0 - age / 3.0) * 0.8
+                                let baseSize: CGFloat = 50.0
+                                let sizeMultiplier = 1.0 - (CGFloat(screen4UserTrails.count - index - 1) * 0.015)
+                                let pointSize = baseSize * max(sizeMultiplier, 0.3)
+                                let blurRadius = 8.0 + CGFloat(screen4UserTrails.count - index - 1) * 0.3
+                                
+                                let hue = fmod(point.time * 0.1 + Double(point.position.x) * 0.3, 1.0)
+                                let pointColor = Color(hue: hue, saturation: 0.8, brightness: 0.9)
+                                
+                                let screenX = point.position.x * renderSize.width
+                                let screenY = point.position.y * renderSize.height
+                                
+                                let rect = CGRect(
+                                    x: screenX - pointSize / 2,
+                                    y: screenY - pointSize / 2,
+                                    width: pointSize,
+                                    height: pointSize
+                                )
+                                
+                                var copy = ctx
+                                copy.addFilter(.blur(radius: blurRadius))
+                                copy.opacity = opacity
+                                copy.fill(Path(ellipseIn: rect), with: .color(pointColor))
+                            }
+                        }
+                        .allowsHitTesting(false)
                     }
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, 90)
+                .ignoresSafeArea()
+                
+                // Gesture detection overlay - also ignores safe area
+                Color.clear
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { value in
+                                // Normalize to geometry size
+                                handleScreen4Touch(at: value.location, in: geometry.size)
+                            }
+                    )
+                    .ignoresSafeArea()
+            
+                VStack(spacing: 26) {
+                    Image("icon-draw")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 100, height: 100)
+                        .accessibilityHidden(true)
+                    
+                    Text("HOW IT WORKS")
+                        .font(Font.custom("IBMPlexMono-Medium", size: 12))
+                        .foregroundColor(.black)
+                        .tracking(0)
+                    
+                    Text("Your screen,\na global canvas.\nDraw what you feel.")
+                        .font(Font.custom("NanumMyeongjo", size: 34))
+                        .tracking(-2.04)
+                        .foregroundColor(.black)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 320)
+                        .padding(.horizontal, 30)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, 300)
+                .allowsHitTesting(false)
+                
+                VStack(spacing: 20) {
+                    Text("TAP TO PROCEED.")
+                        .font(Font.custom("IBMPlexMono-Medium", size: 12))
+                        .foregroundColor(.black)
+                    
+                    TapButton {
+                        withAnimation {
+                            currentScreen += 1
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, 90)
             }
         }
         .ignoresSafeArea()
         .onAppear {
-            initializeScreen4Blobs()
+            screen4TrailStartTime = Date()
+            screen4UserTrails = []
+            screen4HasStartedDrawing = false
         }
     }
     
-    // MARK: - Screen 5
+    // Generate static trail points for Screen 4 initial display
+    // All points stacked at the same position, 15px above "HOW IT WORKS"
+    private func generateStaticTrailPoints(screenHeight: CGFloat) -> [CGPoint] {
+        var points: [CGPoint] = []
+        let centerX: CGFloat = 0.5
+        
+        // "HOW IT WORKS" is at roughly 40% from top (offset y: -60 from center)
+        // We want 15px above it - calculate normalized Y position
+        // Approximate: center is 0.5, text is offset -60 from center, so roughly at 0.38
+        // 15px above that in normalized coords depends on screen height
+        let pixelsAbove: CGFloat = 15
+        let normalizedOffset = pixelsAbove / screenHeight
+        let centerY: CGFloat = 0.36 - normalizedOffset  // Position above "HOW IT WORKS"
+        
+        // All 30 points at the exact same position (stacked)
+        for _ in 0..<30 {
+            points.append(CGPoint(x: centerX, y: centerY))
+        }
+        
+        return points
+    }
+    
+    // MARK: - Screen 5 (Screen 4 in user terms - User trail + Auto trail with collision)
     @ViewBuilder
     private func Screen5() -> some View {
         GeometryReader { geometry in
@@ -475,44 +591,153 @@ struct OnboardingView: View {
                 .frame(height: screenHeight)
                 .ignoresSafeArea(edges: .bottom)
                 
-                TrailView(blobs: screen5Blobs)
-                    .ignoresSafeArea()
-            
-            VStack(spacing: 26) {
-                Text("HOW IT WORKS")
-                    .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .subheadline))
-                    .foregroundColor(.black)
-                    .tracking(0)
-                
-                Text("When others draw\nnear you, you'll feel\na vibration.\nA moment of\nconnection.")
-                    .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
-                    .tracking(-2.04)
-                    .foregroundColor(.black)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 280)
-                    .padding(.horizontal, 30)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .offset(y: -60)
-            
-            VStack(spacing: 20) {
-                Text("TAP TO PROCEED.")
-                    .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
-                    .foregroundColor(.black)
-                
-                TapButton {
-                    withAnimation {
-                        currentScreen += 1
+                // Combined canvas for auto trail, user trail, and particles
+                GeometryReader { canvasGeometry in
+                    TimelineView(.animation) { context in
+                        // Use absolute time for blob position (blob.startTime is absolute)
+                        let absoluteTime = context.date.timeIntervalSince1970
+                        // Use relative time for user trails
+                        let relativeTime = context.date.timeIntervalSince(screen5TrailStartTime)
+                        
+                        Canvas { ctx, size in
+                            // Use canvas size directly
+                            let renderSize = size
+                        
+                        // Draw automatic trail (yellow - representing another user)
+                        if let blob = screen5Blobs.first {
+                            // Warm yellow color for auto trail
+                            let yellowColor = Color(red: 1.0, green: 0.85, blue: 0.3)
+                            
+                            for trailIndex in (0..<54).reversed() {
+                                let trailTime = absoluteTime - Double(trailIndex) * 0.08
+                                let position = calculateBlobPosition(blob: blob, at: trailTime)
+                                let trailOpacity = 0.75 * (1.0 - Double(trailIndex) / 54.0)
+                                let trailSize = blob.size * (1.0 - CGFloat(trailIndex) * 0.015)
+                                let trailBlur = 8.0 + CGFloat(trailIndex) * 0.3
+                                
+                                let rect = CGRect(
+                                    x: position.x * renderSize.width - trailSize / 2,
+                                    y: position.y * renderSize.height - trailSize / 2,
+                                    width: trailSize,
+                                    height: trailSize
+                                )
+                                
+                                var copy = ctx
+                                copy.addFilter(.blur(radius: trailBlur))
+                                copy.opacity = trailOpacity
+                                copy.fill(Path(ellipseIn: rect), with: .color(yellowColor))
+                            }
+                        }
+                        
+                        // Draw user trail (rainbow)
+                        for (index, point) in screen5UserTrails.enumerated().reversed() {
+                            let age = relativeTime - point.time
+                            guard age < 3.0 else { continue }
+                            
+                            let opacity = (1.0 - age / 3.0) * 0.8
+                            let baseSize: CGFloat = 50.0
+                            let sizeMultiplier = 1.0 - (CGFloat(screen5UserTrails.count - index - 1) * 0.015)
+                            let pointSize = baseSize * max(sizeMultiplier, 0.3)
+                            let blurRadius = 8.0 + CGFloat(screen5UserTrails.count - index - 1) * 0.3
+                            
+                            let hue = fmod(point.time * 0.1 + Double(point.position.x) * 0.3, 1.0)
+                            let pointColor = Color(hue: hue, saturation: 0.8, brightness: 0.9)
+                            
+                            let screenX = point.position.x * renderSize.width
+                            let screenY = point.position.y * renderSize.height
+                            
+                            let rect = CGRect(
+                                x: screenX - pointSize / 2,
+                                y: screenY - pointSize / 2,
+                                width: pointSize,
+                                height: pointSize
+                            )
+                            
+                            var copy = ctx
+                            copy.addFilter(.blur(radius: blurRadius))
+                            copy.opacity = opacity
+                            copy.fill(Path(ellipseIn: rect), with: .color(pointColor))
+                        }
+                        
+                        // Draw particle bursts
+                        for burst in screen5ParticleBursts {
+                            for particle in burst.particles {
+                                let particleSize: CGFloat = 6.0
+                                let rect = CGRect(
+                                    x: particle.x * renderSize.width - particleSize / 2,
+                                    y: particle.y * renderSize.height - particleSize / 2,
+                                    width: particleSize,
+                                    height: particleSize
+                                )
+                                
+                                var copy = ctx
+                                copy.opacity = particle.opacity
+                                copy.fill(Path(ellipseIn: rect), with: .color(.white))
+                            }
+                        }
+                        }
+                        .allowsHitTesting(false)
                     }
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, 90)
+                .ignoresSafeArea()
+                
+                // Gesture detection overlay - also ignores safe area
+                Color.clear
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { value in
+                                // Normalize to geometry size
+                                handleScreen5Touch(at: value.location, in: geometry.size)
+                            }
+                    )
+                    .ignoresSafeArea()
+            
+                VStack(spacing: 26) {
+                    Image("icon-connection")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 100, height: 100)
+                        .accessibilityHidden(true)
+                    
+                    Text("HOW IT WORKS")
+                        .font(Font.custom("IBMPlexMono-Medium", size: 12))
+                        .foregroundColor(.black)
+                        .tracking(0)
+                    
+                    Text("When others draw near you, you'll feel a vibration. A moment of connection.")
+                        .font(Font.custom("NanumMyeongjo", size: 34))
+                        .tracking(-2.04)
+                        .foregroundColor(.black)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 320)
+                        .padding(.horizontal, 30)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, 300)
+                .allowsHitTesting(false)
+                
+                VStack(spacing: 20) {
+                    Text("TAP TO PROCEED.")
+                        .font(Font.custom("IBMPlexMono-Medium", size: 12))
+                        .foregroundColor(.black)
+                    
+                    TapButton {
+                        withAnimation {
+                            currentScreen += 1
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, 90)
             }
         }
         .ignoresSafeArea()
         .onAppear {
-            initializeScreen5Blobs()
+            screen5TrailStartTime = Date()
+            screen5UserTrails = []
+            screen5ParticleBursts = []
+            initializeScreen5SingleBlob()
         }
     }
     
@@ -555,25 +780,31 @@ struct OnboardingView: View {
                 .ignoresSafeArea(edges: .bottom)
             
             VStack(spacing: 26) {
+                    Image("icon-zen")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 100, height: 100)
+                        .accessibilityHidden(true)
+                    
                     Text("HOW IT WORKS")
-                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .subheadline))
+                        .font(Font.custom("IBMPlexMono-Medium", size: 12))
                         .foregroundColor(.black)
                         .tracking(0)
                     
                     Text("& That's it.\nNothing more.\nNothing less.")
-                        .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
+                        .font(Font.custom("NanumMyeongjo", size: 34))
                         .tracking(-2.04)
                         .foregroundColor(.black)
                         .multilineTextAlignment(.center)
-                        .frame(maxWidth: 280)
+                        .frame(maxWidth: 320)
                         .padding(.horizontal, 30)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .offset(y: -60)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, 300)
                 
                 VStack(spacing: 20) {
                     Text("TAP TO PROCEED.")
-                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                        .font(Font.custom("IBMPlexMono-Medium", size: 12))
                         .foregroundColor(.black)
                     
                     TapButton {
@@ -634,14 +865,14 @@ struct OnboardingView: View {
                             .accessibilityHidden(true)
 
                         Text("A single daily reminder.")
-                            .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
+                            .font(Font.custom("NanumMyeongjo", size: 34))
                             .tracking(-2.04)
                             .foregroundColor(.black)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 320)
 
                         Text("A SOFT REMINDER THIS SPACE IS HERE. COME WHEN YOU'RE READY. NO URGENCY. NO PRESSURE.\n\nJUST PRESENCE.")
-                            .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                            .font(Font.custom("IBMPlexMono-Medium", size: 14))
                             .foregroundColor(.black)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 280)
@@ -654,7 +885,7 @@ struct OnboardingView: View {
 
                     VStack(spacing: 16) {
                         Text("THIS IS A MANDATORY STEP.")
-                            .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                            .font(Font.custom("IBMPlexMono-Medium", size: 12))
                             .foregroundColor(Color.black.opacity(0.5))
                             .multilineTextAlignment(.center)
 
@@ -666,7 +897,7 @@ struct OnboardingView: View {
                             requestNotificationPermission()
                         }) {
                             Text("ALLOW NOTIFICATIONS")
-                                .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                                .font(Font.custom("IBMPlexMono-Medium", size: 14))
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 32)
                                 .padding(.vertical, 17)
@@ -735,14 +966,14 @@ struct OnboardingView: View {
                         .frame(width: min(geometry.size.width - 60, 320))
 
                         Text("Choose your display name")
-                            .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
+                            .font(Font.custom("NanumMyeongjo", size: 34))
                             .tracking(-2.04)
                             .foregroundColor(.black)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 320)
 
                         Text("CHOOSE A NAME. BE WHOEVER YOU WANT TO BE. OUR NAMES AND LABELS DON'T MATTER.\n\nWHAT MATTERS IS WE ARE HERE. NOW.")
-                            .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                            .font(Font.custom("IBMPlexMono-Medium", size: 14))
                             .foregroundColor(.black)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 280)
@@ -755,7 +986,7 @@ struct OnboardingView: View {
 
                     VStack(spacing: 16) {
                         Text("THIS IS A MANDATORY STEP\n& IT CANNOT BE REVERSED.")
-                            .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                            .font(Font.custom("IBMPlexMono-Medium", size: 12))
                             .foregroundColor(Color.black.opacity(0.5))
                             .multilineTextAlignment(.center)
 
@@ -767,7 +998,7 @@ struct OnboardingView: View {
                             saveUsername()
                         }) {
                             Text("CONFIRM YOUR NAME")
-                                .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                                .font(Font.custom("IBMPlexMono-Medium", size: 14))
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 32)
                                 .padding(.vertical, 17)
@@ -788,7 +1019,7 @@ struct OnboardingView: View {
         }
     }
     
-    // MARK: - Screen 9 (Welcome)
+    // MARK: - Screen 9 (Welcome) - Blur-to-Sharp Animation
     @ViewBuilder
     private func Screen9() -> some View {
         GeometryReader { geometry in
@@ -830,27 +1061,30 @@ struct OnboardingView: View {
                     Spacer()
                     
                     VStack(spacing: 50) {
-                        // Sun icon image
+                        // Sun icon image - with blur animation
                         Image("sunburst")
                             .resizable()
                             .scaledToFit()
                             .frame(width: 120, height: 120)
+                            .blur(radius: screen9BlurAmount)
                             .accessibilityHidden(true)
                         
+                        // Welcome text - with blur animation
                         (Text("Welcome ")
-                            .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
+                            .font(Font.custom("NanumMyeongjo", size: 34))
                         +
                         Text(username)
-                            .font(Font.custom("NanumMyeongjoBold", size: 34, relativeTo: .largeTitle))
+                            .font(Font.custom("NanumMyeongjoBold", size: 34))
                         +
                         Text(".\nTake a deep breath.\n\nThere is no rush.\nAll that matters is now.")
-                            .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
+                            .font(Font.custom("NanumMyeongjo", size: 34))
                         )
                         .tracking(-2.04)
                         .foregroundColor(.black)
                         .multilineTextAlignment(.center)
                         .lineSpacing(5)
                         .padding(.horizontal, 30)
+                        .blur(radius: screen9BlurAmount)
                     }
                     
                     Spacer()
@@ -860,6 +1094,14 @@ struct OnboardingView: View {
         }
         .ignoresSafeArea()
         .onAppear {
+            // Reset blur for animation
+            screen9BlurAmount = 15.0
+            
+            // Animate blur to sharp over 2.5 seconds
+            withAnimation(.easeOut(duration: 2.5)) {
+                screen9BlurAmount = 0
+            }
+            
             // Wait 3 seconds, then complete onboarding
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
                 onboardingManager.completeOnboarding()
@@ -891,15 +1133,58 @@ struct OnboardingView: View {
     private func initializeScreen4Blobs() {
         guard screen4Blobs.isEmpty else { return }
         let currentTime = Date().timeIntervalSince1970
+        // Start position more towards center to avoid clipping at edges
         let blob = DemoBlob(
-            startPosition: CGPoint(x: .random(in: 0.3...0.7), y: .random(in: 0.3...0.6)),
+            startPosition: CGPoint(x: 0.5, y: 0.4),
             startTime: currentTime,
             color: Color(red: 1.0, green: 0.4, blue: 0.7),
             size: 50,
             phase: .random(in: 0...(2 * .pi)),
-            speedMultiplier: .random(in: 0.8...1.2)
+            speedMultiplier: 0.8  // Slower movement to stay in bounds
         )
         screen4Blobs = [blob]
+    }
+    
+    // Handle touch for Screen 4 (user-drawn trails)
+    private func handleScreen4Touch(at location: CGPoint, in size: CGSize) {
+        // Mark that user has started drawing (hides static trail)
+        if !screen4HasStartedDrawing {
+            screen4HasStartedDrawing = true
+            screen4UserTrails = []  // Clear any old trails
+            screen4TrailStartTime = Date()  // Reset trail time
+        }
+        
+        let normalizedPosition = CGPoint(
+            x: location.x / size.width,
+            y: location.y / size.height
+        )
+        
+        // Check if moved enough from last position
+        let distance = hypot(
+            normalizedPosition.x - screen4LastTouchPosition.x,
+            normalizedPosition.y - screen4LastTouchPosition.y
+        )
+        
+        if distance > 0.01 {
+            let currentTime = Date().timeIntervalSince(screen4TrailStartTime)
+            let newPoint = OnboardingTrailPoint(
+                position: normalizedPosition,
+                time: currentTime
+            )
+            
+            screen4UserTrails.append(newPoint)
+            
+            // Keep max 50 trail points
+            if screen4UserTrails.count > 50 {
+                screen4UserTrails.removeFirst()
+            }
+            
+            screen4LastTouchPosition = normalizedPosition
+        }
+        
+        // Clean up old trails
+        let currentTime = Date().timeIntervalSince(screen4TrailStartTime)
+        screen4UserTrails.removeAll { currentTime - $0.time > 3.0 }
     }
     
     private func initializeScreen5Blobs() {
@@ -922,6 +1207,99 @@ struct OnboardingView: View {
             speedMultiplier: .random(in: 0.8...1.2)
         )
         screen5Blobs = [warmBlob, blueBlob]
+    }
+    
+    // Initialize single automatic blob for Screen 5 (collision demo)
+    private func initializeScreen5SingleBlob() {
+        let currentTime = Date().timeIntervalSince1970
+        let blob = DemoBlob(
+            startPosition: CGPoint(x: 0.5, y: 0.4),
+            startTime: currentTime,
+            color: .white,
+            size: 50,
+            phase: .random(in: 0...(2 * .pi)),
+            speedMultiplier: 1.0
+        )
+        screen5Blobs = [blob]
+    }
+    
+    // Handle touch for Screen 5 (user-drawn trails with collision detection)
+    private func handleScreen5Touch(at location: CGPoint, in size: CGSize) {
+        let normalizedPosition = CGPoint(
+            x: location.x / size.width,
+            y: location.y / size.height
+        )
+        
+        // Check if moved enough from last position
+        let distance = hypot(
+            normalizedPosition.x - screen5LastTouchPosition.x,
+            normalizedPosition.y - screen5LastTouchPosition.y
+        )
+        
+        if distance > 0.01 {
+            let currentTime = Date().timeIntervalSince(screen5TrailStartTime)
+            let newPoint = OnboardingTrailPoint(
+                position: normalizedPosition,
+                time: currentTime
+            )
+            
+            screen5UserTrails.append(newPoint)
+            
+            // Keep max 50 trail points
+            if screen5UserTrails.count > 50 {
+                screen5UserTrails.removeFirst()
+            }
+            
+            screen5LastTouchPosition = normalizedPosition
+            
+            // Check collision with auto blob
+            if let blob = screen5Blobs.first {
+                let blobPosition = calculateBlobPosition(blob: blob, at: currentTime)
+                let collisionDistance = hypot(
+                    normalizedPosition.x - blobPosition.x,
+                    normalizedPosition.y - blobPosition.y
+                )
+                
+                // Collision threshold (normalized coordinates)
+                let threshold: CGFloat = 0.08
+                
+                // Rate limit collisions (minimum 0.3s between collisions)
+                let timeSinceLastCollision = Date().timeIntervalSince(screen5LastCollisionTime)
+                
+                if collisionDistance < threshold && timeSinceLastCollision > 0.3 {
+                    screen5LastCollisionTime = Date()
+                    
+                    // Trigger haptic feedback
+                    let impact = UIImpactFeedbackGenerator(style: .heavy)
+                    impact.impactOccurred()
+                    
+                    // Create particle burst at collision point
+                    let collisionPoint = CGPoint(
+                        x: (normalizedPosition.x + blobPosition.x) / 2,
+                        y: (normalizedPosition.y + blobPosition.y) / 2
+                    )
+                    let burst = OnboardingParticleBurst(
+                        at: collisionPoint,
+                        birthTime: Date().timeIntervalSince1970
+                    )
+                    screen5ParticleBursts.append(burst)
+                    
+                    // Clean up old particle bursts
+                    screen5ParticleBursts.removeAll { !$0.isAlive }
+                }
+            }
+        }
+        
+        // Clean up old trails
+        let currentTime = Date().timeIntervalSince(screen5TrailStartTime)
+        screen5UserTrails.removeAll { currentTime - $0.time > 3.0 }
+        
+        // Update particle bursts
+        let now = Date().timeIntervalSince1970
+        for i in screen5ParticleBursts.indices {
+            screen5ParticleBursts[i].update(currentTime: now)
+        }
+        screen5ParticleBursts.removeAll { now - $0.birthTime > 1.0 }
     }
 }
 
@@ -961,6 +1339,75 @@ private struct TopSafeAreaReader: View {
 
 // MARK: - Trail System (Spec-Compliant)
 
+// User-drawn trail point for onboarding screens
+struct OnboardingTrailPoint {
+    let position: CGPoint  // Normalized 0-1 coordinates
+    let time: Double       // Time since trail start
+}
+
+// Particle system for onboarding collision effects
+struct OnboardingParticleBurst: Identifiable {
+    let id = UUID()
+    let position: CGPoint  // Normalized coordinates
+    let birthTime: Double
+    var particles: [OnboardingParticle]
+    
+    init(at position: CGPoint, birthTime: Double) {
+        self.position = position
+        self.birthTime = birthTime
+        
+        // Create 12 particles in radial pattern
+        var newParticles: [OnboardingParticle] = []
+        for i in 0..<12 {
+            let angle = (Double(i) / 12.0) * 2 * .pi + Double.random(in: -0.2...0.2)
+            let speed = Double.random(in: 0.08...0.15)
+            newParticles.append(OnboardingParticle(
+                x: position.x,
+                y: position.y,
+                vx: cos(angle) * speed,
+                vy: sin(angle) * speed,
+                birthTime: birthTime
+            ))
+        }
+        self.particles = newParticles
+    }
+    
+    mutating func update(currentTime: Double) {
+        for i in particles.indices {
+            particles[i].update(currentTime: currentTime)
+        }
+    }
+    
+    var isAlive: Bool {
+        particles.contains { $0.isAlive }
+    }
+}
+
+struct OnboardingParticle {
+    var x: Double
+    var y: Double
+    let vx: Double
+    let vy: Double
+    let birthTime: Double
+    let lifetime: Double = 0.8
+    
+    var isAlive: Bool { true }  // Computed in opacity
+    
+    var opacity: Double {
+        let age = Date().timeIntervalSince1970 - birthTime
+        let progress = age / lifetime
+        return max(0, 1.0 - progress)
+    }
+    
+    mutating func update(currentTime: Double) {
+        let age = currentTime - birthTime
+        // Apply velocity with deceleration
+        let deceleration = max(0, 1.0 - age / lifetime)
+        x += vx * 0.016 * deceleration
+        y += vy * 0.016 * deceleration
+    }
+}
+
 struct DemoBlob: Identifiable {
     let id = UUID()
     let startPosition: CGPoint
@@ -992,8 +1439,8 @@ private func calculateBlobPosition(blob: DemoBlob, at currentTime: TimeInterval)
     let wave4Y = cos(t * freq4 * 0.9 + blob.phase * 2.1) * 0.20
     let offsetY = (wave1Y + wave2Y + wave3Y + wave4Y) * speed
     
-    let newX = max(0.15, min(0.85, blob.startPosition.x + offsetX))
-    let newY = max(0.20, min(0.80, blob.startPosition.y + offsetY))
+    let newX = max(0.08, min(0.92, blob.startPosition.x + offsetX))
+    let newY = max(0.05, min(0.85, blob.startPosition.y + offsetY))
     
     return CGPoint(x: newX, y: newY)
 }
@@ -1047,7 +1494,7 @@ struct OnboardingHeader: View {
                 .frame(height: 8.8)
             
             Text("Interlude")
-                .font(Font.custom("Miss Fajardose", size: 32, relativeTo: .title))
+                .font(Font.custom("Miss Fajardose", size: 32))
                 .foregroundColor(.black)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -1072,8 +1519,13 @@ struct TapAndHoldButton: View {
     
     @State private var timer: Timer?
     @State private var lastHapticProgress: CGFloat = 0
+    @State private var hapticCounter: Int = 0
     private let holdDuration: CGFloat = 1.0
     private let buttonSize: CGFloat = 71
+    
+    // Persistent haptic generators for smooth continuous feedback
+    private let rigidGenerator = UIImpactFeedbackGenerator(style: .rigid)
+    private let heavyGenerator = UIImpactFeedbackGenerator(style: .heavy)
     
     var body: some View {
         ZStack {
@@ -1109,27 +1561,36 @@ struct TapAndHoldButton: View {
     private func startHolding() {
         isHolding = true
         lastHapticProgress = 0
+        hapticCounter = 0
         
-        // Initial haptic feedback
-        let impact = UIImpactFeedbackGenerator(style: .medium)
-        impact.impactOccurred()
+        // Prepare persistent haptic generators for reduced latency
+        rigidGenerator.prepare()
+        heavyGenerator.prepare()
         
         timer = Timer.scheduledTimer(withTimeInterval: 0.016, repeats: true) { _ in
             withAnimation(.easeOut(duration: 0.016)) {
                 progress += 0.016 / holdDuration
             }
             
-            // Smoother progressive haptics at 50% only
-            if progress >= 0.5 && lastHapticProgress < 0.5 {
-                let impact = UIImpactFeedbackGenerator(style: .light)
-                impact.impactOccurred()
-                lastHapticProgress = 0.5
+            // Continuous haptic feedback with progressive intensity
+            // Trigger every 2 frames (30Hz) for smoother continuous feedback
+            hapticCounter += 1
+            if progress < 1.0 && hapticCounter % 2 == 0 {
+                if progress < 0.33 {
+                    rigidGenerator.impactOccurred(intensity: 1.0)  // Strong start (0-33%)
+                    rigidGenerator.prepare()
+                } else if progress < 0.66 {
+                    heavyGenerator.impactOccurred(intensity: 0.8)  // Stronger (33-66%)
+                    heavyGenerator.prepare()
+                } else {
+                    heavyGenerator.impactOccurred(intensity: 1.0)  // Maximum intensity (66-100%)
+                    heavyGenerator.prepare()
+                }
             }
             
             if progress >= 1.0 {
-                // Final completion haptic
-                let impact = UIImpactFeedbackGenerator(style: .medium)
-                impact.impactOccurred()
+                // Final completion haptic - strongest
+                heavyGenerator.impactOccurred(intensity: 1.0)
                 stopHolding()
                 onComplete()
             }
@@ -1141,6 +1602,7 @@ struct TapAndHoldButton: View {
         timer?.invalidate()
         timer = nil
         lastHapticProgress = 0
+        hapticCounter = 0
         withAnimation(.easeOut(duration: 0.3)) {
             progress = 0
         }
@@ -1192,7 +1654,7 @@ struct UsernameInputField: View {
                 text: $username,
                 prompt: Text("")
             )
-            .font(Font.custom("NanumMyeongjo", size: 28, relativeTo: .title2))
+            .font(Font.custom("NanumMyeongjo", size: 28))
             .foregroundColor(textColor)
             .multilineTextAlignment(.center)
             .focused($isFocused)
@@ -1260,7 +1722,7 @@ struct OnboardingSettingsView: View {
                         // MARK: - Colors Section
                         VStack(alignment: .leading, spacing: 15) {
                             Text("Colors")
-                                .font(.title2)
+                                .font(.system(size: 22, weight: .bold))
                                 .fontWeight(.bold)
                                 .foregroundColor(colorTheme.foregroundColor)
                             
@@ -1276,7 +1738,7 @@ struct OnboardingSettingsView: View {
                         // MARK: - Noise Intensity Section
                         VStack(alignment: .leading, spacing: 15) {
                             Text("Noise")
-                                .font(.title2)
+                                .font(.system(size: 22, weight: .bold))
                                 .fontWeight(.bold)
                                 .foregroundColor(colorTheme.foregroundColor)
                             
@@ -1328,7 +1790,7 @@ struct OnboardingParameterSlider: View {
                     .foregroundColor(foregroundColor)
                 Spacer()
             }
-            .font(.body)
+            .font(.system(size: 17))
             
             Slider(value: $value, in: range)
                 .tint(foregroundColor.opacity(0.8))

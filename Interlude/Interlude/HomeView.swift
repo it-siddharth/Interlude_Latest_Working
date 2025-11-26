@@ -122,7 +122,7 @@ struct HomeView: View {
                     
                     // Main heading - dynamic based on presence
                     Text(presence.activeUsers.isEmpty ? "You are here." : "You are here.\nSo are others.")
-                        .font(Font.custom("NanumMyeongjo", size: 34, relativeTo: .largeTitle))
+                        .font(Font.custom("NanumMyeongjo", size: 34))
                         .tracking(-2.04) // -6% letter spacing
                         .foregroundColor(colorTheme.foregroundColor)
                         .multilineTextAlignment(.center)
@@ -130,7 +130,7 @@ struct HomeView: View {
                     
                     // Subtitle - dynamic based on presence
                     Text(presence.activeUsers.isEmpty ? "WHILE WE WAIT FOR OTHERS, LET'S TAKE A DEEP BREATH." : "THE CANVAS IS NOW BEING SHARED. DRAW TOGETHER.")
-                        .font(Font.custom("IBMPlexMono-Medium", size: 16, relativeTo: .caption))
+                        .font(Font.custom("IBMPlexMono-Medium", size: 16))
                         .tracking(0) // 0% letter spacing
                         .foregroundColor(colorTheme.foregroundColor.opacity(0.5))
                         .multilineTextAlignment(.center)
@@ -140,7 +140,7 @@ struct HomeView: View {
                     
                     // Bottom status indicator
                     Text(presence.getBottomStatusText(isConnected: firebaseManager.isConnected))
-                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                        .font(Font.custom("IBMPlexMono-Medium", size: 14))
                         .foregroundColor(colorTheme.foregroundColor)
                         .padding(.bottom, 60)
                 }

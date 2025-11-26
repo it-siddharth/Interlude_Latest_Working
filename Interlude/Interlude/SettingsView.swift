@@ -41,7 +41,7 @@ struct SettingsView: View {
                         // MARK: - Gradient Parameters
                         VStack(alignment: .leading, spacing: 15) {
                             Text("Gradient")
-                                .font(.title2)
+                                .font(.system(size: 22, weight: .bold))
                                 .fontWeight(.bold)
                                 .foregroundColor(colorTheme.foregroundColor)
                             
@@ -92,7 +92,7 @@ struct SettingsView: View {
                         // MARK: - Colors
                         VStack(alignment: .leading, spacing: 15) {
                             Text("Colors")
-                                .font(.title2)
+                                .font(.system(size: 22, weight: .bold))
                                 .fontWeight(.bold)
                                 .foregroundColor(colorTheme.foregroundColor)
                             
@@ -109,7 +109,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 15) {
                             HStack {
                                 Text("Touch Trails")
-                                    .font(.title2)
+                                    .font(.system(size: 22, weight: .bold))
                                     .fontWeight(.bold)
                                     .foregroundColor(colorTheme.foregroundColor)
                                 Spacer()
@@ -158,7 +158,7 @@ struct SettingsView: View {
                         // MARK: - Developer Tools
                         VStack(alignment: .leading, spacing: 15) {
                             Text("Developer Tools")
-                                .font(.title2)
+                                .font(.system(size: 22, weight: .bold))
                                 .fontWeight(.bold)
                                 .foregroundColor(colorTheme.foregroundColor)
                             
@@ -173,7 +173,7 @@ struct SettingsView: View {
                                     Spacer()
                                     Image(systemName: "chevron.right")
                                         .foregroundColor(colorTheme.foregroundColor.opacity(0.5))
-                                        .font(.caption)
+                                        .font(.system(size: 12))
                                 }
                                 .padding()
                                 .background(
@@ -193,7 +193,7 @@ struct SettingsView: View {
                                     Spacer()
                                     Image(systemName: "chevron.right")
                                         .foregroundColor(colorTheme.foregroundColor.opacity(0.5))
-                                        .font(.caption)
+                                        .font(.system(size: 12))
                                 }
                                 .padding()
                                 .background(
@@ -214,7 +214,7 @@ struct SettingsView: View {
                                     Spacer()
                                     Image(systemName: "chevron.right")
                                         .foregroundColor(colorTheme.foregroundColor.opacity(0.5))
-                                        .font(.caption)
+                                        .font(.system(size: 12))
                                 }
                                 .padding()
                                 .background(
@@ -273,7 +273,7 @@ struct ParameterSlider: View {
                     .foregroundColor(foregroundColor)
                 Spacer()
             }
-            .font(.body)
+            .font(.system(size: 17))
             
             Slider(value: $value, in: range)
                 .tint(foregroundColor.opacity(0.8))

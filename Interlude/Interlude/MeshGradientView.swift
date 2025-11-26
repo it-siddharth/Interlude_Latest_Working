@@ -63,14 +63,16 @@ struct MeshGradientView: View {
                             )
                         )
                         .ignoresSafeArea()
-                        .gesture(
-                            DragGesture(minimumDistance: 0)
-                                .onChanged { value in
-                                    if enableTrails && allowDrawing {
-                                        handleTouch(at: value.location, in: geometry.size, time: time)
+                        .if(allowDrawing) { view in
+                            view.gesture(
+                                DragGesture(minimumDistance: 0)
+                                    .onChanged { value in
+                                        if enableTrails {
+                                            handleTouch(at: value.location, in: geometry.size, time: time)
+                                        }
                                     }
-                                }
-                        )
+                            )
+                        }
                     
                     // Noise texture layer
                     if showNoise {
@@ -209,6 +211,19 @@ struct MeshGradientView: View {
 struct TrailBlob {
     let position: CGPoint
     let birthTime: Double
+}
+
+// MARK: - View Extension for Conditional Modifiers
+
+extension View {
+    @ViewBuilder
+    func `if`<Content: View>(_ condition: Bool, transform: (Self) -> Content) -> some View {
+        if condition {
+            transform(self)
+        } else {
+            self
+        }
+    }
 }
 
 // MARK: - Color Extension

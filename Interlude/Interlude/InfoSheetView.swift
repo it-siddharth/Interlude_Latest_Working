@@ -13,6 +13,9 @@ struct InfoSheetView: View {
     @Environment(\.openURL) var openURL
     @Bindable var colorTheme: ColorThemeManager
     
+    // App Store ID - Update this once the app is live on the App Store
+    private let appStoreId = "6740544106"
+    
     #if DEBUG
     @State private var showSettings = false
     
@@ -51,13 +54,13 @@ struct InfoSheetView: View {
                     
                     // Header
                     Text("WHAT IS THIS APP")
-                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .caption))
+                        .font(Font.custom("IBMPlexMono-Medium", size: 14))
                         .foregroundColor(.black)
                         .tracking(0)
                     
                     // Main heading
                     Text("We've forgotten what it means to be present without being seen. This is a reminder.")
-                        .font(Font.custom("NanumMyeongjoBold", size: 28, relativeTo: .title))
+                        .font(Font.custom("NanumMyeongjoBold", size: 28))
                         .tracking(-1.68) // -6% letter spacing
                         .foregroundColor(.black)
                         .multilineTextAlignment(.center)
@@ -65,7 +68,7 @@ struct InfoSheetView: View {
                     
                     // First paragraph
                     Text("THIS APP IS AN ART PROJECT THAT EXPLORES POSSIBLE WAYS OF CONNECTION THROUGH DIGITAL AND INTERACTIVE MEDIA. I MADE IT BECAUSE I WANTED TO FEEL WHAT IT'S LIKE TO BE PRESENT WITH OTHERS WITHOUT NEEDING TO SAY ANYTHING, PROVE ANYTHING, OR LEAVE ANYTHING BEHIND.")
-                        .font(Font.custom("IBMPlexMono-Medium", size: 12, relativeTo: .caption))
+                        .font(Font.custom("IBMPlexMono-Medium", size: 14))
                         .tracking(0)
                         .foregroundColor(.black.opacity(0.7))
                         .multilineTextAlignment(.center)
@@ -74,7 +77,7 @@ struct InfoSheetView: View {
                     
                     // Second paragraph
                     Text("INTERLUDE CREATES A SPACE WHERE STRANGERS CAN SENSE EACH OTHER, INTERSECT FOR A MOMENT, AND THEN LET GO. NOTHING IS CAPTURED. NOTHING ACCUMULATES.")
-                        .font(Font.custom("IBMPlexMono-Medium", size: 12, relativeTo: .caption))
+                        .font(Font.custom("IBMPlexMono-Medium", size: 14))
                         .tracking(0)
                         .foregroundColor(.black.opacity(0.7))
                         .multilineTextAlignment(.center)
@@ -111,12 +114,12 @@ struct InfoSheetView: View {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 6) {
                                         Text("HAVE A SUGGESTION?")
-                                            .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .body))
+                                            .font(Font.custom("IBMPlexMono-Medium", size: 14))
                                             .foregroundColor(.white)
                                             .multilineTextAlignment(.leading)
                                         
                                         Text("I WOULD LOVE TO KNOW WHAT YOU\nTHINK ABOUT THIS PROJECT OR\nIF YOU ENCOUNTER ANY BUGS.")
-                                            .font(Font.custom("IBMPlexMono-Medium", size: 10, relativeTo: .caption))
+                                            .font(Font.custom("IBMPlexMono-Medium", size: 11))
                                             .foregroundColor(.white.opacity(0.8))
                                             .lineSpacing(2)
                                             .multilineTextAlignment(.leading)
@@ -152,12 +155,12 @@ struct InfoSheetView: View {
                                 
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("LIKE THE APP?")
-                                        .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .body))
+                                        .font(Font.custom("IBMPlexMono-Medium", size: 14))
                                         .foregroundColor(.black)
                                         .multilineTextAlignment(.leading)
                                     
                                     Text("PLS DROP A RATING.\nITS FREE.")
-                                        .font(Font.custom("IBMPlexMono-Medium", size: 11, relativeTo: .caption))
+                                        .font(Font.custom("IBMPlexMono-Medium", size: 11))
                                         .foregroundColor(.black.opacity(0.7))
                                         .lineSpacing(2)
                                         .multilineTextAlignment(.leading)
@@ -202,12 +205,12 @@ struct InfoSheetView: View {
                                     
                                     VStack(alignment: .leading, spacing: 6) {
                                         Text("SETTINGS")
-                                            .font(Font.custom("IBMPlexMono-Medium", size: 14, relativeTo: .body))
+                                            .font(Font.custom("IBMPlexMono-Medium", size: 14))
                                             .foregroundColor(.white)
                                             .multilineTextAlignment(.leading)
                                         
                                         Text("CUSTOMIZE YOUR\nEXPERIENCE.")
-                                            .font(Font.custom("IBMPlexMono-Medium", size: 10, relativeTo: .caption))
+                                            .font(Font.custom("IBMPlexMono-Medium", size: 11))
                                             .foregroundColor(.white.opacity(0.8))
                                             .lineSpacing(2)
                                             .multilineTextAlignment(.leading)
@@ -230,7 +233,7 @@ struct InfoSheetView: View {
                     // Footer
                     HStack(spacing: 6) {
                         Text("MADE WITH")
-                            .font(Font.custom("IBMPlexMono-Medium", size: 11, relativeTo: .caption))
+                            .font(Font.custom("IBMPlexMono-Medium", size: 11))
                             .foregroundColor(.black.opacity(0.6))
                         
                         Image("heart")
@@ -240,12 +243,12 @@ struct InfoSheetView: View {
                             .foregroundColor(.black.opacity(0.6))
                         
                         Text("BY")
-                            .font(Font.custom("IBMPlexMono-Medium", size: 11, relativeTo: .caption))
+                            .font(Font.custom("IBMPlexMono-Medium", size: 11))
                             .foregroundColor(.black.opacity(0.6))
                         
                         Link(destination: URL(string: "https://x.com/itsiddharth_")!) {
                             Text("SIDDHARTH")
-                                .font(Font.custom("IBMPlexMono-Medium", size: 11, relativeTo: .caption))
+                                .font(Font.custom("IBMPlexMono-Medium", size: 11))
                                 .foregroundColor(.black)
                                 .underline()
                         }
@@ -278,8 +281,14 @@ struct InfoSheetView: View {
     // MARK: - App Store Review
     
     private func requestAppStoreReview() {
-        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
-            SKStoreReviewController.requestReview(in: scene)
+        // Haptic feedback so user knows button was pressed
+        let impact = UIImpactFeedbackGenerator(style: .medium)
+        impact.impactOccurred()
+        
+        // Open App Store page directly for rating
+        // This works reliably on TestFlight and production
+        if let url = URL(string: "https://apps.apple.com/app/id\(appStoreId)?action=write-review") {
+            openURL(url)
         }
     }
 }

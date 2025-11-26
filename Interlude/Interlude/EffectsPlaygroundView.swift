@@ -145,7 +145,7 @@ struct EffectsPlaygroundView: View {
                                 VStack(spacing: 12) {
                                     HStack {
                                         Text("Meditative Audio")
-                                            .font(.headline)
+                                            .font(.system(size: 17, weight: .semibold))
                                             .foregroundColor(.white)
                                         Spacer()
                                         Button(action: {
@@ -164,7 +164,7 @@ struct EffectsPlaygroundView: View {
                                     // Audio mode picker
                                     VStack(spacing: 8) {
                                         Text("Mode")
-                                            .font(.caption)
+                                            .font(.system(size: 12))
                                             .foregroundColor(.white.opacity(0.8))
                                         
                                         Picker("Audio Mode", selection: $audioEngine.currentMode) {
@@ -183,7 +183,7 @@ struct EffectsPlaygroundView: View {
                                             .frame(width: 20)
                                         Text("Master: \(String(format: "%.0f", audioEngine.masterVolume * 100))%")
                                             .foregroundColor(.white)
-                                            .font(.subheadline)
+                                            .font(.system(size: 15))
                                         Spacer()
                                     }
                                     
@@ -201,7 +201,7 @@ struct EffectsPlaygroundView: View {
                                                 .frame(width: 20)
                                             Text("Drone: \(String(format: "%.0f", audioEngine.droneVolume * 100))%")
                                                 .foregroundColor(.white)
-                                                .font(.subheadline)
+                                                .font(.system(size: 15))
                                             Spacer()
                                         }
                                         
@@ -217,7 +217,7 @@ struct EffectsPlaygroundView: View {
                                                 .frame(width: 20)
                                             Text("Pads: \(String(format: "%.0f", audioEngine.padsVolume * 100))%")
                                                 .foregroundColor(.white)
-                                                .font(.subheadline)
+                                                .font(.system(size: 15))
                                             Spacer()
                                         }
                                         
@@ -235,7 +235,7 @@ struct EffectsPlaygroundView: View {
                                             .frame(width: 20)
                                         Text("Touch Response")
                                             .foregroundColor(.white)
-                                            .font(.subheadline)
+                                            .font(.system(size: 15))
                                         Spacer()
                                         Toggle("", isOn: $audioEngine.dynamicResponseEnabled)
                                             .labelsHidden()
@@ -257,7 +257,7 @@ struct EffectsPlaygroundView: View {
                                         // Compact effect picker
                                         HStack {
                                             Text("Effect")
-                                                .font(.subheadline)
+                                                .font(.system(size: 15))
                                                 .foregroundColor(.white)
                                             Spacer()
                                             Picker("Effect", selection: $selectedEffect) {
@@ -276,10 +276,10 @@ struct EffectsPlaygroundView: View {
                                         HStack {
                                             Image(systemName: "circle.fill")
                                                 .foregroundColor(.white.opacity(0.7))
-                                                .font(.caption)
+                                                .font(.system(size: 12))
                                             Text("Size: \(String(format: "%.0f", trailSize))")
                                                 .foregroundColor(.white)
-                                                .font(.caption)
+                                                .font(.system(size: 12))
                                             Slider(value: $trailSize, in: 20.0...120.0)
                                                 .tint(.white.opacity(0.8))
                                         }
@@ -288,10 +288,10 @@ struct EffectsPlaygroundView: View {
                                         HStack {
                                             Image(systemName: "aqi.medium")
                                                 .foregroundColor(.white.opacity(0.7))
-                                                .font(.caption)
+                                                .font(.system(size: 12))
                                             Text("Blur: \(String(format: "%.0f", trailBlur))")
                                                 .foregroundColor(.white)
-                                                .font(.caption)
+                                                .font(.system(size: 12))
                                             Slider(value: $trailBlur, in: 0.0...30.0)
                                                 .tint(.white.opacity(0.8))
                                         }
@@ -300,10 +300,10 @@ struct EffectsPlaygroundView: View {
                                         HStack {
                                             Image(systemName: "aqi.low")
                                                 .foregroundColor(.white.opacity(0.7))
-                                                .font(.caption)
+                                                .font(.system(size: 12))
                                             Text("Noise: \(String(format: "%.2f", noiseIntensity))")
                                                 .foregroundColor(.white)
-                                                .font(.caption)
+                                                .font(.system(size: 12))
                                             Slider(value: $noiseIntensity, in: 0.0...1.0)
                                                 .tint(.white.opacity(0.8))
                                         }

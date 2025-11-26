@@ -23,8 +23,8 @@ struct DrawingCanvasView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                // Background mesh gradient
-                MeshGradientView(colorTheme: colorTheme, showSettings: showSettings)
+                // Background mesh gradient (drawing disabled - handled by this view's gesture)
+                MeshGradientView(colorTheme: colorTheme, showSettings: showSettings, allowDrawing: false)
                     .ignoresSafeArea()
                 
                 // Canvas for trails and particles
