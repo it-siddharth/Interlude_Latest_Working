@@ -42,7 +42,7 @@ struct OnboardingView: View {
         theme.colorA = Color(red: 1.0, green: 0.4, blue: 0.7)      // Warm pink/magenta
         theme.colorB = Color(red: 1.0, green: 0.6, blue: 0.45)     // Coral/peach
         theme.colorC = Color(red: 1.0, green: 0.85, blue: 0.5)     // Warm yellow
-        theme.bgColor = Color(red: 1.0, green: 0.910, blue: 0.502)  // #FFE880 - Lighter yellow
+        theme.bgColor = Color(red: 1.0, green: 0.404, blue: 0.624)  // #FF679F - Pink
         return theme
     }()
     
