@@ -53,7 +53,7 @@ struct InfoSheetView: View {
                         .padding(.top, 10)
                     
                     // Header
-                    Text("WHAT IS THIS APP")
+                    Text("-WHAT IS THIS APP-")
                         .font(Font.custom("IBMPlexMono-Medium", size: 14))
                         .foregroundColor(.black)
                         .tracking(0)
@@ -66,19 +66,10 @@ struct InfoSheetView: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 30)
                     
-                    // First paragraph
-                    Text("THIS APP IS AN ART PROJECT THAT EXPLORES POSSIBLE WAYS OF CONNECTION THROUGH DIGITAL AND INTERACTIVE MEDIA. I MADE IT BECAUSE I WANTED TO FEEL WHAT IT'S LIKE TO BE PRESENT WITH OTHERS WITHOUT NEEDING TO SAY ANYTHING, PROVE ANYTHING, OR LEAVE ANYTHING BEHIND.")
+                    // Body paragraph
+                    Text("This app is a personal exploration in creating digital spaces that don't demand anything from you. No profile to build. No content to create. No identity to maintain.\n\nInterlude creates a space where strangers can sense each other, intersect for a moment, and then let go. You draw light that disappears. Someone else does too. When your paths touch, you feel it. A vibration.\n\nNothing is captured. Nothing accumulates.")
                         .font(Font.custom("IBMPlexMono-Medium", size: 14))
-                        .tracking(0)
-                        .foregroundColor(.black.opacity(0.7))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 30)
-                        .lineSpacing(4)
-                    
-                    // Second paragraph
-                    Text("INTERLUDE CREATES A SPACE WHERE STRANGERS CAN SENSE EACH OTHER, INTERSECT FOR A MOMENT, AND THEN LET GO. NOTHING IS CAPTURED. NOTHING ACCUMULATES.")
-                        .font(Font.custom("IBMPlexMono-Medium", size: 14))
-                        .tracking(0)
+                        .tracking(-0.5)
                         .foregroundColor(.black.opacity(0.7))
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 30)

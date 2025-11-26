@@ -871,7 +871,7 @@ struct OnboardingView: View {
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 320)
 
-                        Text("A SOFT REMINDER THIS SPACE IS HERE. COME WHEN YOU'RE READY. NO URGENCY. NO PRESSURE.\n\nJUST PRESENCE.")
+                        Text("A SOFT REMINDER THAT THIS SPACE IS HERE. COME WHEN YOU'RE READY. NO URGENCY. NO PRESSURE.\n\nJUST PRESENCE.")
                             .font(Font.custom("IBMPlexMono-Medium", size: 14))
                             .foregroundColor(.black)
                             .multilineTextAlignment(.center)
@@ -972,11 +972,11 @@ struct OnboardingView: View {
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 320)
 
-                        Text("CHOOSE A NAME. BE WHOEVER YOU WANT TO BE. OUR NAMES AND LABELS DON'T MATTER.\n\nWHAT MATTERS IS WE ARE HERE. NOW.")
+                        Text("CHOOSE A NAME. BE WHOEVER YOU WANT TO BE. NAMES AND LABELS DON'T MATTER.\n\nWHAT MATTERS IS YOU ARE HERE. NOW.")
                             .font(Font.custom("IBMPlexMono-Medium", size: 14))
                             .foregroundColor(.black)
                             .multilineTextAlignment(.center)
-                            .frame(maxWidth: 280)
+                            .frame(maxWidth: geometry.size.width * 0.78)
                             .lineSpacing(6)
                     }
                     .padding(.top, 80)
@@ -1076,7 +1076,7 @@ struct OnboardingView: View {
                         Text(username)
                             .font(Font.custom("NanumMyeongjoBold", size: 34))
                         +
-                        Text(".\nTake a deep breath.\n\nThere is no rush.\nAll that matters is now.")
+                        Text(".\nTake a deep breath.\n\nEverything here is temporary. Including this moment.")
                             .font(Font.custom("NanumMyeongjo", size: 34))
                         )
                         .tracking(-2.04)

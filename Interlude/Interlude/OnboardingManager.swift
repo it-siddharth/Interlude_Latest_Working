@@ -17,6 +17,20 @@ class OnboardingManager {
     private let dailyNotificationIdentifier = "interlude.dailyReminder"
     private let testNotificationIdentifier = "interlude.testReminder"
     
+    // Array of notification messages to randomly choose from
+    private let notificationMessages = [
+        "What will you create that won't last?",
+        "Start your day with light.",
+        "Your daily pause.",
+        "The canvas never sleeps.",
+        "Others are drawing. Join them.",
+        "Your daily invitation to be present.",
+        "The canvas is waiting.",
+        "Light awaits your touch.",
+        "No pressure. Just presence.",
+        "Make light. Make contact."
+    ]
+    
     var hasCompletedOnboarding: Bool {
         get {
             UserDefaults.standard.bool(forKey: hasCompletedKey)
@@ -92,7 +106,7 @@ class OnboardingManager {
             center.removePendingNotificationRequests(withIdentifiers: [self.dailyNotificationIdentifier])
             let content = UNMutableNotificationContent()
             content.title = "Interlude"
-            content.body = "It's 10:00 AM. Come draw with us."
+            content.body = self.notificationMessages.randomElement() ?? "Your daily invitation to be present."
             content.sound = .default
             
             var components = DateComponents()
@@ -139,7 +153,7 @@ class OnboardingManager {
             center.removePendingNotificationRequests(withIdentifiers: [self.testNotificationIdentifier])
             let content = UNMutableNotificationContent()
             content.title = "Interlude (Test)"
-            content.body = "Here's your test notification."
+            content.body = self.notificationMessages.randomElement() ?? "Your daily invitation to be present."
             content.sound = .default
             let request = UNNotificationRequest(identifier: self.testNotificationIdentifier, content: content, trigger: nil)
             center.add(request) { error in

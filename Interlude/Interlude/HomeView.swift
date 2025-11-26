@@ -114,12 +114,6 @@ struct HomeView: View {
                     Spacer()
                         .frame(height: 120) // Top padding to position content higher
                     
-                    // Diamond indicator
-                    DiamondShape()
-                        .fill(colorTheme.foregroundColor)
-                        .frame(width: 15, height: 15)
-                        .padding(.bottom, 15)
-                    
                     // Main heading - dynamic based on presence
                     Text(presence.activeUsers.isEmpty ? "You are here." : "You are here.\nSo are others.")
                         .font(Font.custom("NanumMyeongjo", size: 34))
@@ -130,11 +124,17 @@ struct HomeView: View {
                     
                     // Subtitle - dynamic based on presence
                     Text(presence.activeUsers.isEmpty ? "WHILE WE WAIT FOR OTHERS, LET'S TAKE A DEEP BREATH." : "THE CANVAS IS NOW BEING SHARED. DRAW TOGETHER.")
-                        .font(Font.custom("IBMPlexMono-Medium", size: 16))
+                        .font(Font.custom("IBMPlexMono-Medium", size: 14))
                         .tracking(0) // 0% letter spacing
-                        .foregroundColor(colorTheme.foregroundColor.opacity(0.5))
+                        .foregroundColor(colorTheme.foregroundColor.opacity(0.8))
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 280)
+                        .padding(.bottom, 15)
+                    
+                    // Diamond indicator
+                    DiamondShape()
+                        .fill(colorTheme.foregroundColor)
+                        .frame(width: 15, height: 15)
                     
                     Spacer()
                     
