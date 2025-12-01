@@ -1,22 +1,27 @@
 # App Store Connect Information
 
-**Use this when your developer account is approved!**
+**Reference document for App Store metadata and submission details**
+
+**Current Version:** 1.0.2 (Build 1) - November 26, 2025  
+**Status:** Uploaded to App Store Connect, awaiting TestFlight approval
 
 ---
 
 ## 📱 Basic Info
 
-**App Name:** Interlude
+**App Name:** Interlude App
 
 **Bundle ID:** com.itsiddharth.Interlude
 
 **SKU:** INTERLUDE-001
 
-**Primary Language:** English (U.S.)
+**Primary Language:** English (U.K.)
 
-**Version:** 1.0
+**Current Version:** 1.0.2
 
-**Build:** 1
+**Current Build:** 1
+
+**App Store URL:** https://apps.apple.com/us/app/interlude-app/id6755420190
 
 ---
 
@@ -83,6 +88,38 @@ Copy this into "Promotional Text" (170 characters - can update without review):
 
 ```
 Draw. Connect. Feel. A meditative space for anonymous encounters through ephemeral art. Real-time presence. Nothing saved. Just moments that fade.
+```
+
+---
+
+## 🆕 What's New in Version 1.0.2
+
+Copy this into "What's New in This Version" when submitting 1.0.2:
+
+```
+- Continuous progressive haptic feedback - feel the connection build as you hold
+- More personal, poetic messaging throughout the experience
+- Beautiful new pink gradient background (#FF679F)
+- 10 rotating daily notification messages for gentle reminders
+- Refined onboarding flow with improved clarity
+
+This update makes Interlude feel more alive and personal. The haptic feedback creates a tangible sense of connection.
+```
+
+**Previous Versions:**
+
+**Version 1.0.1:**
+```
+Initial TestFlight release for beta testing.
+```
+
+**Version 1.0:**
+```
+Welcome to Interlude - a meditative space for serendipitous connection through drawing.
+
+Draw on your screen. Feel the presence of others. When your trails cross, feel the vibration of connection.
+
+No accounts. No profiles. Just presence.
 ```
 
 ---
