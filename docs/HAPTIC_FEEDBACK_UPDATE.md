@@ -1,12 +1,87 @@
-# Haptic Feedback Enhancement Update
+# Haptic Feedback Enhancement Updates
 
-**Date:** November 12, 2025  
-**Status:** ✅ Complete  
-**Component:** CollisionDetector.swift
+**Last Updated:** November 26, 2025
 
 ---
 
-## 📋 Overview
+## 🆕 Update 2: Continuous Progressive Haptics for Onboarding (November 26, 2025)
+
+**Status:** ✅ Complete  
+**Component:** OnboardingView.swift (TapAndHoldButton)  
+**Version:** 1.0.2
+
+### Overview
+
+Implemented **continuous progressive haptic feedback** for the tap-and-hold button on onboarding screen 1, replacing the single weak haptic pulse with a smooth, building vibration experience.
+
+### What Changed
+
+**Before:**
+- Single `.light` haptic at 50% progress
+- `.medium` haptic on start and completion
+- Felt choppy and weak
+- Only 2-3 discrete pulses total
+
+**After:**
+- **Continuous 30Hz haptic feedback** throughout entire hold duration
+- **Progressive intensity:** `.rigid` (0-33%) → `.heavy` at 0.8 (33-66%) → `.heavy` at 1.0 (66-100%)
+- Smooth, rumbling sensation that builds in strength
+- ~30 haptic impulses per second = 30 total impulses over 1 second hold
+
+### Technical Implementation
+
+**Persistent Haptic Generators:**
+```swift
+// Reusable generators for smooth performance
+private let rigidGenerator = UIImpactFeedbackGenerator(style: .rigid)
+private let heavyGenerator = UIImpactFeedbackGenerator(style: .heavy)
+```
+
+**Continuous Feedback Loop:**
+```swift
+timer = Timer.scheduledTimer(withTimeInterval: 0.016, repeats: true) { _ in
+    // Update progress
+    progress += 0.016 / holdDuration
+    
+    // Trigger haptic every 2 frames (30Hz)
+    hapticCounter += 1
+    if progress < 1.0 && hapticCounter % 2 == 0 {
+        if progress < 0.33 {
+            rigidGenerator.impactOccurred(intensity: 1.0)
+            rigidGenerator.prepare()
+        } else if progress < 0.66 {
+            heavyGenerator.impactOccurred(intensity: 0.8)
+            heavyGenerator.prepare()
+        } else {
+            heavyGenerator.impactOccurred(intensity: 1.0)
+            heavyGenerator.prepare()
+        }
+    }
+}
+```
+
+### Performance Optimizations
+
+1. **Persistent Generators:** Reuse same generator instances instead of creating new ones
+2. **Prepared State:** Call `.prepare()` after each use for reduced latency
+3. **30Hz Frequency:** Triggers every 2 frames (not every frame) for optimal smoothness
+4. **Progressive Styles:** Uses strongest available styles (`.rigid` and `.heavy`)
+
+### User Experience Impact
+
+- **Much stronger feedback** throughout the interaction
+- **Smooth continuous sensation** instead of discrete pulses
+- **Progressive building** creates sense of anticipation
+- **Tangible connection** - users physically feel the progress
+
+---
+
+## Update 1: Collision Haptics Enhancement (November 12, 2025)
+
+**Status:** ✅ Complete  
+**Component:** CollisionDetector.swift
+
+### Overview
 
 Enhanced the haptic feedback system when users' trails collide to provide a **stronger, longer, and more satisfying** tactile response.
 
