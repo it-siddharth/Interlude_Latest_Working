@@ -235,7 +235,6 @@ struct OnboardingView: View {
                             .textCase(.uppercase)
                     }
                     
-                    // 70px bottom padding (reduced from 90 to move button up)
                     Spacer()
                         .frame(height: 70)
                 }
@@ -1567,15 +1566,16 @@ struct TapAndHoldButton: View {
         rigidGenerator.prepare()
         heavyGenerator.prepare()
         
+        // Timer at 60fps for smooth haptic feedback
         timer = Timer.scheduledTimer(withTimeInterval: 0.016, repeats: true) { _ in
             withAnimation(.easeOut(duration: 0.016)) {
                 progress += 0.016 / holdDuration
             }
             
             // Continuous haptic feedback with progressive intensity
-            // Trigger every 2 frames (30Hz) for smoother continuous feedback
+            // Trigger every frame (60Hz) for smooth continuous feedback
             hapticCounter += 1
-            if progress < 1.0 && hapticCounter % 2 == 0 {
+            if progress < 1.0 {
                 if progress < 0.33 {
                     rigidGenerator.impactOccurred(intensity: 1.0)  // Strong start (0-33%)
                     rigidGenerator.prepare()

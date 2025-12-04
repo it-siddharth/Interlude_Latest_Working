@@ -7,6 +7,7 @@
 
 import SwiftUI
 import StoreKit
+import FirebaseAuth
 
 struct InfoSheetView: View {
     @Environment(\.dismiss) var dismiss
@@ -18,6 +19,8 @@ struct InfoSheetView: View {
     
     #if DEBUG
     @State private var showSettings = false
+    @State private var showResetConfirmation = false
+    @State private var showPlayground = false
     
     // For SettingsView bindings (dev only)
     @Binding var speed: CGFloat
@@ -218,6 +221,94 @@ struct InfoSheetView: View {
                             }
                         }
                         .padding(.horizontal, 30)
+                        
+                        // Effects Playground button (dev only)
+                        Button(action: {
+                            showPlayground = true
+                        }) {
+                            ZStack(alignment: .leading) {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(Color.purple.opacity(0.9))
+                                
+                                HStack(spacing: 16) {
+                                    ZStack {
+                                        Circle()
+                                            .fill(Color.white.opacity(0.2))
+                                            .frame(width: 42, height: 42)
+                                        
+                                        Image(systemName: "sparkles")
+                                            .font(.system(size: 18))
+                                            .foregroundColor(.white)
+                                    }
+                                    
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text("EFFECTS PLAYGROUND")
+                                            .font(Font.custom("IBMPlexMono-Medium", size: 14))
+                                            .foregroundColor(.white)
+                                            .multilineTextAlignment(.leading)
+                                        
+                                        Text("TEST TRAIL EFFECTS\n& INTERPOLATION.")
+                                            .font(Font.custom("IBMPlexMono-Medium", size: 11))
+                                            .foregroundColor(.white.opacity(0.8))
+                                            .lineSpacing(2)
+                                            .multilineTextAlignment(.leading)
+                                    }
+                                    
+                                    Spacer()
+                                    
+                                    Image(systemName: "arrow.right")
+                                        .font(.system(size: 18, weight: .medium))
+                                        .foregroundColor(.white)
+                                }
+                                .padding(.horizontal, 24)
+                                .padding(.vertical, 28)
+                            }
+                        }
+                        .padding(.horizontal, 30)
+                        
+                        // Reset Onboarding button (dev only - for testing Fix 4)
+                        Button(action: {
+                            showResetConfirmation = true
+                        }) {
+                            ZStack(alignment: .leading) {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(Color.red.opacity(0.9))
+                                
+                                HStack(spacing: 16) {
+                                    ZStack {
+                                        Circle()
+                                            .fill(Color.white.opacity(0.2))
+                                            .frame(width: 42, height: 42)
+                                        
+                                        Image(systemName: "arrow.counterclockwise")
+                                            .font(.system(size: 18))
+                                            .foregroundColor(.white)
+                                    }
+                                    
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text("RESET ONBOARDING")
+                                            .font(Font.custom("IBMPlexMono-Medium", size: 14))
+                                            .foregroundColor(.white)
+                                            .multilineTextAlignment(.leading)
+                                        
+                                        Text("TEST FRESH INSTALL\nFLOW (FIX 4 TEST).")
+                                            .font(Font.custom("IBMPlexMono-Medium", size: 11))
+                                            .foregroundColor(.white.opacity(0.8))
+                                            .lineSpacing(2)
+                                            .multilineTextAlignment(.leading)
+                                    }
+                                    
+                                    Spacer()
+                                    
+                                    Image(systemName: "arrow.right")
+                                        .font(.system(size: 18, weight: .medium))
+                                        .foregroundColor(.white)
+                                }
+                                .padding(.horizontal, 24)
+                                .padding(.vertical, 28)
+                            }
+                        }
+                        .padding(.horizontal, 30)
                         #endif
                     }
                     
@@ -266,8 +357,48 @@ struct InfoSheetView: View {
                 trailSecondaryColor: $trailSecondaryColor
             )
         }
+        .fullScreenCover(isPresented: $showPlayground) {
+            EffectsPlaygroundView()
+        }
+        .alert("Reset Onboarding?", isPresented: $showResetConfirmation) {
+            Button("Cancel", role: .cancel) { }
+            Button("Reset", role: .destructive) {
+                resetOnboardingAndAuth()
+            }
+        } message: {
+            Text("This will sign out of Firebase and reset onboarding state. The app will restart to test the fresh install flow.")
+        }
         #endif
     }
+    
+    #if DEBUG
+    // MARK: - Debug Reset Function
+    
+    private func resetOnboardingAndAuth() {
+        // 1. Reset onboarding state
+        OnboardingManager.shared.resetOnboarding()
+        
+        // 2. Sign out of Firebase
+        do {
+            try Auth.auth().signOut()
+            print("✅ Firebase signed out")
+        } catch {
+            print("❌ Firebase sign out error: \(error.localizedDescription)")
+        }
+        
+        // 3. Clear FirebaseManager state
+        FirebaseManager.shared.currentUserId = nil
+        FirebaseManager.shared.isAuthenticated = false
+        
+        // 4. Dismiss and restart the app flow
+        dismiss()
+        
+        // Post notification to restart app at ContentView level
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            NotificationCenter.default.post(name: NSNotification.Name("OnboardingReset"), object: nil)
+        }
+    }
+    #endif
     
     // MARK: - App Store Review
     

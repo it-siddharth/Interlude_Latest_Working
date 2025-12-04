@@ -54,25 +54,38 @@ class OnboardingManager {
     }
     
     func completeOnboarding() {
-        hasCompletedOnboarding = true
-        
-        // Trigger Firebase authentication with username (non-blocking)
+        // Trigger Firebase authentication with username
+        // IMPORTANT: Don't set hasCompletedOnboarding until auth succeeds
+        // This ensures drawing works on first launch AND handles edge cases like:
+        // - App killed during auth
+        // - Network failures during auth
         let firebaseManager = FirebaseManager.shared
-        firebaseManager.authenticateAnonymously(username: username) { result in
+        firebaseManager.authenticateAnonymously(username: username) { [weak self] result in
+            guard let self = self else { return }
+            
             switch result {
             case .success(let userId):
                 print("✅ Firebase authenticated successfully: \(userId)")
+                // Only mark onboarding complete AFTER successful auth
+                // This ensures drawing will work immediately
+                self.hasCompletedOnboarding = true
+                
+                // Notify ContentView to transition to HomeView
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(name: NSNotification.Name("OnboardingCompleted"), object: nil)
+                }
+                
             case .failure(let error):
                 print("❌ Firebase authentication failed: \(error.localizedDescription)")
-                // Note: We still complete onboarding even if Firebase fails
-                // User can retry on next app launch
+                // On auth failure, still mark complete but user will need to restart app
+                // Firebase will retry auth on next launch via auth.currentUser check
+                self.hasCompletedOnboarding = true
+                
+                // Still transition to HomeView - it will show fallback until auth works
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(name: NSNotification.Name("OnboardingCompleted"), object: nil)
+                }
             }
-        }
-        
-        // Notify ContentView to transition to HomeView immediately
-        // Don't wait for Firebase - HomeView will show fallback if auth isn't ready
-        DispatchQueue.main.async {
-            NotificationCenter.default.post(name: NSNotification.Name("OnboardingCompleted"), object: nil)
         }
     }
     

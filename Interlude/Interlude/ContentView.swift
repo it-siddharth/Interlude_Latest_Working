@@ -37,6 +37,14 @@ struct ContentView: View {
                 hasCompletedOnboarding = true
             }
         }
+        #if DEBUG
+        // Handle onboarding reset for testing Fix 4 (fresh install flow)
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OnboardingReset"))) { _ in
+            withAnimation(.easeInOut(duration: 0.6)) {
+                hasCompletedOnboarding = false
+            }
+        }
+        #endif
     }
 }
 

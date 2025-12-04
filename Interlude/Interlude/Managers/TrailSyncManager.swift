@@ -28,8 +28,10 @@ class TrailSyncManager {
     private var localTrailBuffer: [TrailPoint] = []
     private var lastBroadcastTime: Date = .distantPast
     private var lastParticleUpdateTime: Date = .distantPast
+    private var lastNormalizedPosition: CGPoint? = nil // For interpolation
     
     private let throttleInterval: TimeInterval = 0.05 // 50ms = 20 updates/sec
+    private let interpolationThreshold: Double = 0.02 // Normalized distance threshold
     private let maxPointsPerUser: Int = 100
     private let trailLifetime: TimeInterval = 3.0 // seconds
     private let particleUpdateInterval: TimeInterval = 1.0 / 60.0 // 60 FPS
@@ -62,6 +64,34 @@ class TrailSyncManager {
         let normalizedX = Double(point.x / screenSize.width)
         let normalizedY = Double(point.y / screenSize.height)
         
+        let currentTime = Date().timeIntervalSince1970
+        
+        // Interpolate points if moving fast (prevents staggered trails)
+        if let lastPos = lastNormalizedPosition {
+            let distance = hypot(normalizedX - lastPos.x, normalizedY - lastPos.y)
+            
+            if distance > interpolationThreshold {
+                // Generate intermediate points for smooth trails
+                let steps = Int(distance / interpolationThreshold)
+                for i in 1..<steps {
+                    let t = Double(i) / Double(steps)
+                    let interpX = lastPos.x + (normalizedX - lastPos.x) * t
+                    let interpY = lastPos.y + (normalizedY - lastPos.y) * t
+                    
+                    // Round to 2 decimal places for bandwidth optimization
+                    let x = round(interpX * 100) / 100
+                    let y = round(interpY * 100) / 100
+                    
+                    let interpPoint = TrailPoint(
+                        x: x,
+                        y: y,
+                        t: currentTime - Double(steps - i) * 0.001 // Slight time offset
+                    )
+                    localTrailBuffer.append(interpPoint)
+                }
+            }
+        }
+        
         // Round to 2 decimal places for bandwidth optimization
         let x = round(normalizedX * 100) / 100
         let y = round(normalizedY * 100) / 100
@@ -69,10 +99,11 @@ class TrailSyncManager {
         let trailPoint = TrailPoint(
             x: x,
             y: y,
-            t: Date().timeIntervalSince1970
+            t: currentTime
         )
         
         localTrailBuffer.append(trailPoint)
+        lastNormalizedPosition = CGPoint(x: normalizedX, y: normalizedY)
         
         // Throttle broadcasts
         let now = Date()
@@ -92,6 +123,9 @@ class TrailSyncManager {
         
         // Update isDrawing status
         FirebaseManager.shared.updateDrawingStatus(isDrawing: false)
+        
+        // Reset interpolation state for next drawing session
+        lastNormalizedPosition = nil
         
         // Don't clear local buffer - let it fade naturally via cleanup timer
         // localTrailBuffer.removeAll()

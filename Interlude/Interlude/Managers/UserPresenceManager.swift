@@ -142,7 +142,8 @@ class UserPresenceManager {
         } else {
             let firstTwo = activeUsers.prefix(2).map { $0.username.uppercased() }
             let remaining = count - 2
-            return "• \(firstTwo[0]), \(firstTwo[1]) +\(remaining) HUMANS HERE"
+            let humanText = remaining == 1 ? "HUMAN" : "HUMANS"
+            return "• \(firstTwo[0]), \(firstTwo[1]) +\(remaining) \(humanText) HERE"
         }
     }
     

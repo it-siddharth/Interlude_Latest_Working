@@ -8,6 +8,7 @@
 import SwiftUI
 
 enum EffectType: String, CaseIterable {
+    case rainbowTrail = "Rainbow Trail"  // Matches production DrawingCanvasView style
     case rippleBurst = "Ripple Burst"
     case liquidDrop = "Liquid Drop"
     case pixelateDissolve = "Pixelate Dissolve"
@@ -19,7 +20,7 @@ enum EffectType: String, CaseIterable {
 struct EffectsPlaygroundView: View {
     @Environment(\.dismiss) var dismiss
     @State private var startTime = Date()
-    @State private var selectedEffect: EffectType = .rippleBurst
+    @State private var selectedEffect: EffectType = .rainbowTrail  // Default to production style
     @State private var trails: [EffectTrail] = []
     @State private var colorTheme = ColorThemeManager()
     
@@ -32,6 +33,11 @@ struct EffectsPlaygroundView: View {
     @State private var audioEngine = MeditativeAudioEngine()
     @State private var showAudioControls: Bool = false
     @State private var lastTouchTime: TimeInterval = 0
+    
+    // Trail interpolation for smooth drawing (Issue #3 fix testing)
+    @State private var lastTouchPosition: CGPoint? = nil
+    @State private var enableInterpolation: Bool = true
+    private let interpolationThreshold: CGFloat = 0.02 // Normalized distance threshold
     
     // UI visibility
     @State private var showEffectControls: Bool = false
@@ -63,6 +69,11 @@ struct EffectsPlaygroundView: View {
                             DragGesture(minimumDistance: 0)
                                 .onChanged { value in
                                     handleTouch(at: value.location, in: geometry.size, time: time)
+                                }
+                                .onEnded { _ in
+                                    // Reset last touch position when gesture ends
+                                    // This prevents interpolation across separate strokes
+                                    lastTouchPosition = nil
                                 }
                         )
                     
@@ -272,6 +283,20 @@ struct EffectsPlaygroundView: View {
                                         Divider()
                                             .background(Color.white.opacity(0.3))
                                         
+                                        // Trail Interpolation toggle (Issue #3 fix testing)
+                                        HStack {
+                                            Image(systemName: "line.diagonal")
+                                                .foregroundColor(.white.opacity(0.7))
+                                                .font(.system(size: 12))
+                                            Text("Smooth Trails")
+                                                .foregroundColor(.white)
+                                                .font(.system(size: 12))
+                                            Spacer()
+                                            Toggle("", isOn: $enableInterpolation)
+                                                .labelsHidden()
+                                                .tint(.white.opacity(0.8))
+                                        }
+                                        
                                         // Compact trail size
                                         HStack {
                                             Image(systemName: "circle.fill")
@@ -341,22 +366,69 @@ struct EffectsPlaygroundView: View {
             y: location.y / size.height
         )
         
-        let newTrail = EffectTrail(
-            position: normalizedPosition,
-            birthTime: time,
-            effectType: selectedEffect
-        )
+        // Use absolute time for birthTime to ensure proper age-based fading
+        // The TimelineView's `time` can be stale during gestures, causing all points
+        // to have similar birthTimes and no progressive fade while drawing
+        let absoluteTime = Date().timeIntervalSince1970
         
-        trails.append(newTrail)
-        
-        // Keep max 50 trails
-        if trails.count > 50 {
-            trails.removeFirst()
+        // Interpolation for smooth trails (Issue #3 fix)
+        // If we have a previous position and interpolation is enabled, generate intermediate points
+        if enableInterpolation, let lastPos = lastTouchPosition {
+            let dx = normalizedPosition.x - lastPos.x
+            let dy = normalizedPosition.y - lastPos.y
+            let distance = sqrt(dx * dx + dy * dy)
+            
+            // Only interpolate if distance exceeds threshold (fast movement)
+            if distance > interpolationThreshold {
+                // Calculate how many points to interpolate
+                let numPoints = Int(ceil(distance / interpolationThreshold))
+                
+                // Generate intermediate points (excluding start, including end)
+                for i in 1...numPoints {
+                    let t = CGFloat(i) / CGFloat(numPoints)
+                    let interpolatedPosition = CGPoint(
+                        x: lastPos.x + dx * t,
+                        y: lastPos.y + dy * t
+                    )
+                    
+                    // Interpolate time as well for smooth age-based rendering
+                    let interpolatedTime = absoluteTime - Double(numPoints - i) * 0.008 // ~8ms per point
+                    
+                    let newTrail = EffectTrail(
+                        position: interpolatedPosition,
+                        birthTime: interpolatedTime,
+                        effectType: selectedEffect
+                    )
+                    trails.append(newTrail)
+                }
+            } else {
+                // Distance is small enough, just add the point directly
+                let newTrail = EffectTrail(
+                    position: normalizedPosition,
+                    birthTime: absoluteTime,
+                    effectType: selectedEffect
+                )
+                trails.append(newTrail)
+            }
+        } else {
+            // First touch or interpolation disabled - add point directly
+            let newTrail = EffectTrail(
+                position: normalizedPosition,
+                birthTime: absoluteTime,
+                effectType: selectedEffect
+            )
+            trails.append(newTrail)
         }
         
-        // Clean up old trails (different lifetimes per effect)
+        // Update last touch position for next interpolation
+        lastTouchPosition = normalizedPosition
+        
+        // Clean up old trails based on TIME only (no count limit)
+        // This allows proper progressive fading - old points fade and disappear naturally
+        // Count-based cleanup was causing "fixed snake" behavior by removing points too early
         let maxLifetime: Double
         switch selectedEffect {
+        case .rainbowTrail: maxLifetime = 3.0  // Matches production 3-second fade
         case .rippleBurst: maxLifetime = 2.0
         case .liquidDrop: maxLifetime = 2.5
         case .pixelateDissolve: maxLifetime = 3.0
@@ -365,7 +437,7 @@ struct EffectsPlaygroundView: View {
         case .particleExplosion: maxLifetime = 2.0
         }
         
-        trails.removeAll { time - $0.birthTime > maxLifetime }
+        trails.removeAll { absoluteTime - $0.birthTime > maxLifetime }
         
         // Pass touch to audio engine for dynamic response
         if audioEngine.isPlaying && audioEngine.dynamicResponseEnabled {
@@ -390,6 +462,8 @@ struct EffectsPlaygroundView: View {
             let age = time - trail.birthTime
             
             switch trail.effectType {
+            case .rainbowTrail:
+                renderRainbowTrail(context: context, size: size, trail: trail, age: age, time: time)
             case .rippleBurst:
                 renderRippleBurst(context: context, size: size, trail: trail, age: age)
             case .liquidDrop:
@@ -404,6 +478,54 @@ struct EffectsPlaygroundView: View {
                 renderParticleExplosion(context: context, size: size, trail: trail, age: age)
             }
         }
+    }
+    
+    // MARK: - Effect 0: Rainbow Trail (Production Style)
+    // This matches the DrawingCanvasView trail rendering exactly
+    // Key visual effects: opacity fade + size shrink + blur increase towards tail
+    
+    func renderRainbowTrail(context: GraphicsContext, size: CGSize, trail: EffectTrail, age: Double, time: Double) {
+        let lifetime = 3.0
+        
+        // Use absolute time for age calculation to ensure proper fading while drawing
+        let absoluteAge = Date().timeIntervalSince1970 - trail.birthTime
+        guard absoluteAge < lifetime else { return }
+        
+        let position = CGPoint(
+            x: trail.position.x * size.width,
+            y: trail.position.y * size.height
+        )
+        
+        // Calculate progress (0 = new, 1 = about to disappear)
+        let progress = absoluteAge / lifetime
+        
+        // 1. OPACITY: Fade out over 3 seconds (0.8 → 0)
+        let opacity = (1.0 - progress) * 0.8
+        
+        // 2. SIZE: Shrink towards tail (100% → 30% of base size)
+        let baseSize: CGFloat = 50.0 * (trailSize / 60.0)
+        let sizeMultiplier = max(1.0 - progress * 0.7, 0.3) // Shrink to 30% min
+        let pointSize = baseSize * sizeMultiplier
+        
+        // 3. BLUR: Increase towards tail (8pt → 20pt)
+        let baseBlur: CGFloat = 8.0 + (trailBlur - 15.0) * 0.5
+        let blurRadius = baseBlur + progress * 12.0 // More blur as it fades
+        
+        // Rainbow color based on time + position (matches production)
+        let hue = fmod(trail.birthTime * 0.1 + Double(trail.position.x) * 0.3, 1.0)
+        let pointColor = Color(hue: hue, saturation: 0.8, brightness: 0.9)
+        
+        let rect = CGRect(
+            x: position.x - pointSize / 2,
+            y: position.y - pointSize / 2,
+            width: pointSize,
+            height: pointSize
+        )
+        
+        var localContext = context
+        localContext.addFilter(.blur(radius: blurRadius))
+        localContext.opacity = opacity
+        localContext.fill(Path(ellipseIn: rect), with: .color(pointColor))
     }
     
     // MARK: - Effect 1: Ripple Burst
