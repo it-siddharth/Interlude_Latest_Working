@@ -204,6 +204,14 @@ if progress < 1.0 {
 - Fix Date: December 4, 2025
 - Testing: TestFlight internal testing
 
+## Git Information
+
+- **Repository:** `https://github.com/it-siddharth/Interlude_Latest_Working.git`
+- **Branch:** `app-store`
+- **Commit:** `8922eca`
+- **Commit Message:** "Post 1.0.2 TestFlight fixes"
+- **Previous Commit:** `685010e`
+
 ## Summary of All Changes
 
 | File | Changes |
