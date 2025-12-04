@@ -9,10 +9,25 @@ import SwiftUI
 
 @Observable
 class ColorThemeManager {
-    var colorA: Color = Color(red: 1.0, green: 0.4, blue: 0.7)      // #FF66B2 - Warm pink/magenta
-    var colorB: Color = Color(red: 1.0, green: 0.6, blue: 0.45)     // #FF9973 - Coral/peach
-    var colorC: Color = Color(red: 1.0, green: 0.85, blue: 0.5)     // #FFD980 - Warm yellow
-    var bgColor: Color = Color(red: 1.0, green: 0.404, blue: 0.624) // #FF679F - Pink
+    var colorA: Color
+    var colorB: Color
+    var colorC: Color
+    var bgColor: Color
+    
+    init() {
+        var colors = [
+            Color(red: 1.0, green: 0.4, blue: 0.7),      // #FF66B2 - Warm pink/magenta
+            Color(red: 1.0, green: 0.6, blue: 0.45),     // #FF9973 - Coral/peach
+            Color(red: 1.0, green: 0.85, blue: 0.5),     // #FFD980 - Warm yellow
+            Color(red: 1.0, green: 0.404, blue: 0.624)   // #FF679F - Pink
+        ]
+        colors.shuffle()
+        
+        colorA = colors[0]
+        colorB = colors[1]
+        colorC = colors[2]
+        bgColor = colors[3]
+    }
     
     // Computed property to determine if background is dark
     var isDarkBackground: Bool {
