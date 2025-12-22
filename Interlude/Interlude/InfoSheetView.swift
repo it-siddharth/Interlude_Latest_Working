@@ -410,10 +410,10 @@ struct InfoSheetView: View {
         let impact = UIImpactFeedbackGenerator(style: .medium)
         impact.impactOccurred()
         
-        // Open App Store page directly for rating
-        // This works reliably on TestFlight and production
-        if let url = URL(string: "https://apps.apple.com/app/id\(appStoreId)?action=write-review") {
-            openURL(url)
+        // Use SKStoreReviewController for in-app review prompt
+        // This works regardless of region availability
+        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
+            SKStoreReviewController.requestReview(in: scene)
         }
     }
 }
