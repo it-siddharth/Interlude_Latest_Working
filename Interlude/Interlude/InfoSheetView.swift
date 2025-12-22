@@ -14,8 +14,11 @@ struct InfoSheetView: View {
     @Environment(\.openURL) var openURL
     @Bindable var colorTheme: ColorThemeManager
     
-    // App Store ID - Update this once the app is live on the App Store
-    private let appStoreId = "6740544106"
+    // App Store ID - Interlude on App Store
+    private let appStoreId = "6755420190"
+    
+    // Copy from Remote Config
+    private let copy = CopyManager.shared
     
     #if DEBUG
     @State private var showSettings = false
@@ -56,13 +59,13 @@ struct InfoSheetView: View {
                         .padding(.top, 10)
                     
                     // Header
-                    Text("-WHAT IS THIS APP-")
+                    Text(copy.infoHeader)
                         .font(Font.custom("IBMPlexMono-Medium", size: 14))
                         .foregroundColor(.black)
                         .tracking(0)
                     
                     // Main heading
-                    Text("We've forgotten what it means to be present without being seen. This is a reminder.")
+                    Text(copy.infoHeading)
                         .font(Font.custom("NanumMyeongjoBold", size: 28))
                         .tracking(-1.68) // -6% letter spacing
                         .foregroundColor(.black)
@@ -70,7 +73,7 @@ struct InfoSheetView: View {
                         .padding(.horizontal, 30)
                     
                     // Body paragraph
-                    Text("This app is a personal exploration in creating digital spaces that don't demand anything from you. No profile to build. No content to create. No identity to maintain.\n\nInterlude creates a space where strangers can sense each other, intersect for a moment, and then let go. You draw light that disappears. Someone else does too. When your paths touch, you feel it. A vibration.\n\nNothing is captured. Nothing accumulates.")
+                    Text(copy.infoBody)
                         .font(Font.custom("IBMPlexMono-Medium", size: 14))
                         .tracking(-0.5)
                         .foregroundColor(.black.opacity(0.7))
@@ -107,12 +110,12 @@ struct InfoSheetView: View {
                                 
                                 HStack {
                                     VStack(alignment: .leading, spacing: 6) {
-                                        Text("HAVE A SUGGESTION?")
+                                        Text(copy.infoSuggestionTitle)
                                             .font(Font.custom("IBMPlexMono-Medium", size: 14))
                                             .foregroundColor(.white)
                                             .multilineTextAlignment(.leading)
                                         
-                                        Text("I WOULD LOVE TO KNOW WHAT YOU\nTHINK ABOUT THIS PROJECT OR\nIF YOU ENCOUNTER ANY BUGS.")
+                                        Text(copy.infoSuggestionBody)
                                             .font(Font.custom("IBMPlexMono-Medium", size: 11))
                                             .foregroundColor(.white.opacity(0.8))
                                             .lineSpacing(2)
@@ -148,12 +151,12 @@ struct InfoSheetView: View {
                                 }
                                 
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("LIKE THE APP?")
+                                    Text(copy.infoRatingTitle)
                                         .font(Font.custom("IBMPlexMono-Medium", size: 14))
                                         .foregroundColor(.black)
                                         .multilineTextAlignment(.leading)
                                     
-                                    Text("PLS DROP A RATING.\nITS FREE.")
+                                    Text(copy.infoRatingBody)
                                         .font(Font.custom("IBMPlexMono-Medium", size: 11))
                                         .foregroundColor(.black.opacity(0.7))
                                         .lineSpacing(2)

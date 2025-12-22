@@ -36,14 +36,17 @@ struct OnboardingView: View {
     @State private var noiseIntensity: CGFloat = 0.12
     
     private let onboardingManager = OnboardingManager.shared
+    private let copy = CopyManager.shared
+    
+    // Use Remote Config colors for onboarding (no shuffle - use them in order)
     @State private var colorTheme: ColorThemeManager = {
-        let theme = ColorThemeManager()
-        // Warmer color palette for onboarding
-        theme.colorA = Color(red: 1.0, green: 0.4, blue: 0.7)      // Warm pink/magenta
-        theme.colorB = Color(red: 1.0, green: 0.6, blue: 0.45)     // Coral/peach
-        theme.colorC = Color(red: 1.0, green: 0.85, blue: 0.5)     // Warm yellow
-        theme.bgColor = Color(red: 1.0, green: 0.404, blue: 0.624)  // #FF679F - Pink
-        return theme
+        let config = RemoteConfigManager.shared
+        return ColorThemeManager(
+            colorA: config.colorA,
+            colorB: config.colorB,
+            colorC: config.colorC,
+            bgColor: config.colorBg
+        )
     }()
     
     var body: some View {
@@ -180,7 +183,7 @@ struct OnboardingView: View {
                         .frame(height: 80)
                     
                     // Main text - positioned at top
-                    Text("What if connection\nrequired nothing but\nshowing up?")
+                    Text(copy.onboardingScreen1Heading)
                         .font(Font.custom("NanumMyeongjoBold", size: 40))
                         .tracking(-2.04)
                         .foregroundColor(.black)
@@ -194,7 +197,7 @@ struct OnboardingView: View {
                         .frame(height: 30)
                     
                     // "NO LIKES. NO FOLLOWS. JUST PRESENCE." text
-                    Text("NO LIKES. NO FOLLOWS.\nJUST PRESENCE.")
+                    Text(copy.onboardingScreen1Subtitle)
                         .font(Font.custom("IBMPlexMono-Medium", size: 14))
                         .foregroundColor(.black)
                         .multilineTextAlignment(.center)
@@ -229,7 +232,7 @@ struct OnboardingView: View {
                             }
                         )
                         
-                        Text("tap and hold to proceed.")
+                        Text(copy.tapAndHoldToProceed)
                             .font(Font.custom("IBMPlexMono-Medium", size: 12))
                             .foregroundColor(.white)
                             .textCase(.uppercase)
@@ -284,7 +287,7 @@ struct OnboardingView: View {
                 VStack {
                     Spacer()
                     
-                    Text("Digital spaces feel cold.\nLet's make one warm.")
+                    Text(copy.onboardingScreen2Heading)
                         .font(Font.custom("NanumMyeongjo", size: 34))
                         .tracking(-2.04)
                         .foregroundColor(.black)
@@ -299,7 +302,7 @@ struct OnboardingView: View {
                 .padding(.bottom, 200) // Account for button area
                 
                 VStack(spacing: 20) {
-                    Text("TAP TO PROCEED.")
+                    Text(copy.tapToProceed)
                         .font(Font.custom("IBMPlexMono-Medium", size: 12))
                         .foregroundColor(.black)
                     
@@ -490,12 +493,12 @@ struct OnboardingView: View {
                         .frame(width: 100, height: 100)
                         .accessibilityHidden(true)
                     
-                    Text("HOW IT WORKS")
+                    Text(copy.onboardingScreen4Label)
                         .font(Font.custom("IBMPlexMono-Medium", size: 12))
                         .foregroundColor(.black)
                         .tracking(0)
                     
-                    Text("Your screen,\na global canvas.\nDraw what you feel.")
+                    Text(copy.onboardingScreen4Heading)
                         .font(Font.custom("NanumMyeongjo", size: 34))
                         .tracking(-2.04)
                         .foregroundColor(.black)
@@ -508,7 +511,7 @@ struct OnboardingView: View {
                 .allowsHitTesting(false)
                 
                 VStack(spacing: 20) {
-                    Text("TAP TO PROCEED.")
+                    Text(copy.tapToProceed)
                         .font(Font.custom("IBMPlexMono-Medium", size: 12))
                         .foregroundColor(.black)
                     
@@ -699,12 +702,12 @@ struct OnboardingView: View {
                         .frame(width: 100, height: 100)
                         .accessibilityHidden(true)
                     
-                    Text("HOW IT WORKS")
+                    Text(copy.onboardingScreen5Label)
                         .font(Font.custom("IBMPlexMono-Medium", size: 12))
                         .foregroundColor(.black)
                         .tracking(0)
                     
-                    Text("When others draw near you, you'll feel a vibration. A moment of connection.")
+                    Text(copy.onboardingScreen5Heading)
                         .font(Font.custom("NanumMyeongjo", size: 34))
                         .tracking(-2.04)
                         .foregroundColor(.black)
@@ -717,7 +720,7 @@ struct OnboardingView: View {
                 .allowsHitTesting(false)
                 
                 VStack(spacing: 20) {
-                    Text("TAP TO PROCEED.")
+                    Text(copy.tapToProceed)
                         .font(Font.custom("IBMPlexMono-Medium", size: 12))
                         .foregroundColor(.black)
                     
@@ -785,12 +788,12 @@ struct OnboardingView: View {
                         .frame(width: 100, height: 100)
                         .accessibilityHidden(true)
                     
-                    Text("HOW IT WORKS")
+                    Text(copy.onboardingScreen6Label)
                         .font(Font.custom("IBMPlexMono-Medium", size: 12))
                         .foregroundColor(.black)
                         .tracking(0)
                     
-                    Text("& That's it.\nNothing more.\nNothing less.")
+                    Text(copy.onboardingScreen6Heading)
                         .font(Font.custom("NanumMyeongjo", size: 34))
                         .tracking(-2.04)
                         .foregroundColor(.black)
@@ -802,7 +805,7 @@ struct OnboardingView: View {
                 .padding(.top, 300)
                 
                 VStack(spacing: 20) {
-                    Text("TAP TO PROCEED.")
+                    Text(copy.tapToProceed)
                         .font(Font.custom("IBMPlexMono-Medium", size: 12))
                         .foregroundColor(.black)
                     
@@ -863,14 +866,14 @@ struct OnboardingView: View {
                             .frame(width: min(geometry.size.width - 60, 320))
                             .accessibilityHidden(true)
 
-                        Text("A single daily reminder.")
+                        Text(copy.onboardingScreen7Heading)
                             .font(Font.custom("NanumMyeongjo", size: 34))
                             .tracking(-2.04)
                             .foregroundColor(.black)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 320)
 
-                        Text("A SOFT REMINDER THAT THIS SPACE IS HERE. COME WHEN YOU'RE READY. NO URGENCY. NO PRESSURE.\n\nJUST PRESENCE.")
+                        Text(copy.onboardingScreen7Body)
                             .font(Font.custom("IBMPlexMono-Medium", size: 14))
                             .foregroundColor(.black)
                             .multilineTextAlignment(.center)
@@ -883,7 +886,7 @@ struct OnboardingView: View {
                     Spacer(minLength: 0)
 
                     VStack(spacing: 16) {
-                        Text("THIS IS A MANDATORY STEP.")
+                        Text(copy.onboardingScreen7Note)
                             .font(Font.custom("IBMPlexMono-Medium", size: 12))
                             .foregroundColor(Color.black.opacity(0.5))
                             .multilineTextAlignment(.center)
@@ -895,7 +898,7 @@ struct OnboardingView: View {
                             
                             requestNotificationPermission()
                         }) {
-                            Text("ALLOW NOTIFICATIONS")
+                            Text(copy.onboardingScreen7Button)
                                 .font(Font.custom("IBMPlexMono-Medium", size: 14))
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 32)
@@ -964,14 +967,14 @@ struct OnboardingView: View {
                         )
                         .frame(width: min(geometry.size.width - 60, 320))
 
-                        Text("Choose your display name")
+                        Text(copy.onboardingScreen8Heading)
                             .font(Font.custom("NanumMyeongjo", size: 34))
                             .tracking(-2.04)
                             .foregroundColor(.black)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 320)
 
-                        Text("CHOOSE A NAME. BE WHOEVER YOU WANT TO BE. NAMES AND LABELS DON'T MATTER.\n\nWHAT MATTERS IS YOU ARE HERE. NOW.")
+                        Text(copy.onboardingScreen8Body)
                             .font(Font.custom("IBMPlexMono-Medium", size: 14))
                             .foregroundColor(.black)
                             .multilineTextAlignment(.center)
@@ -984,7 +987,7 @@ struct OnboardingView: View {
                     Spacer(minLength: 0)
 
                     VStack(spacing: 16) {
-                        Text("THIS IS A MANDATORY STEP\n& IT CANNOT BE REVERSED.")
+                        Text(copy.onboardingScreen8Note)
                             .font(Font.custom("IBMPlexMono-Medium", size: 12))
                             .foregroundColor(Color.black.opacity(0.5))
                             .multilineTextAlignment(.center)
@@ -996,7 +999,7 @@ struct OnboardingView: View {
                             
                             saveUsername()
                         }) {
-                            Text("CONFIRM YOUR NAME")
+                            Text(copy.onboardingScreen8Button)
                                 .font(Font.custom("IBMPlexMono-Medium", size: 14))
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 32)
@@ -1069,21 +1072,15 @@ struct OnboardingView: View {
                             .accessibilityHidden(true)
                         
                         // Welcome text - with blur animation
-                        (Text("Welcome ")
+                        // Parse the remote config string to apply bold to username
+                        Text(copy.onboardingScreen9Heading(username: username))
                             .font(Font.custom("NanumMyeongjo", size: 34))
-                        +
-                        Text(username)
-                            .font(Font.custom("NanumMyeongjoBold", size: 34))
-                        +
-                        Text(".\nTake a deep breath.\n\nEverything here is temporary. Including this moment.")
-                            .font(Font.custom("NanumMyeongjo", size: 34))
-                        )
-                        .tracking(-2.04)
-                        .foregroundColor(.black)
-                        .multilineTextAlignment(.center)
-                        .lineSpacing(5)
-                        .padding(.horizontal, 30)
-                        .blur(radius: screen9BlurAmount)
+                            .tracking(-2.04)
+                            .foregroundColor(.black)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(5)
+                            .padding(.horizontal, 30)
+                            .blur(radius: screen9BlurAmount)
                     }
                     
                     Spacer()

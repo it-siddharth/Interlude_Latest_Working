@@ -3,6 +3,7 @@
 //  Interlude
 //
 //  Manages dynamic foreground colors based on background brightness
+//  Colors are loaded from Firebase Remote Config
 //
 
 import SwiftUI
@@ -15,18 +16,22 @@ class ColorThemeManager {
     var bgColor: Color
     
     init() {
-        var colors = [
-            Color(red: 1.0, green: 0.4, blue: 0.7),      // #FF66B2 - Warm pink/magenta
-            Color(red: 1.0, green: 0.6, blue: 0.45),     // #FF9973 - Coral/peach
-            Color(red: 1.0, green: 0.85, blue: 0.5),     // #FFD980 - Warm yellow
-            Color(red: 1.0, green: 0.404, blue: 0.624)   // #FF679F - Pink
-        ]
+        // Load colors from Remote Config (with bundled defaults as fallback)
+        var colors = RemoteConfigManager.shared.themeColors
         colors.shuffle()
         
         colorA = colors[0]
         colorB = colors[1]
         colorC = colors[2]
         bgColor = colors[3]
+    }
+    
+    /// Initialize with specific colors (used by onboarding for fixed warm palette)
+    init(colorA: Color, colorB: Color, colorC: Color, bgColor: Color) {
+        self.colorA = colorA
+        self.colorB = colorB
+        self.colorC = colorC
+        self.bgColor = bgColor
     }
     
     // Computed property to determine if background is dark

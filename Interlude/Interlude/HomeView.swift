@@ -17,6 +17,9 @@ struct HomeView: View {
     @State private var presence = UserPresenceManager()
     @State private var collisionDetector = CollisionDetector()
     
+    // Copy from Remote Config
+    private let copy = CopyManager.shared
+    
     #if DEBUG
     @State private var showSettings = false
     
@@ -115,7 +118,7 @@ struct HomeView: View {
                         .frame(height: 120) // Top padding to position content higher
                     
                     // Main heading - dynamic based on presence
-                    Text(presence.activeUsers.isEmpty ? "You are here." : "You are here.\nSo are others.")
+                    Text(copy.homeHeading(hasOthers: !presence.activeUsers.isEmpty))
                         .font(Font.custom("NanumMyeongjo", size: 34))
                         .tracking(-2.04) // -6% letter spacing
                         .foregroundColor(colorTheme.foregroundColor)
@@ -123,7 +126,7 @@ struct HomeView: View {
                         .padding(.bottom, 15)
                     
                     // Subtitle - dynamic based on presence
-                    Text(presence.activeUsers.isEmpty ? "WHILE WE WAIT FOR OTHERS, WHY NOT DRAW?" : "THE CANVAS IS NOW BEING SHARED. DRAW TOGETHER.")
+                    Text(copy.homeSubtitle(hasOthers: !presence.activeUsers.isEmpty))
                         .font(Font.custom("IBMPlexMono-Medium", size: 14))
                         .tracking(0) // 0% letter spacing
                         .foregroundColor(colorTheme.foregroundColor.opacity(0.8))
