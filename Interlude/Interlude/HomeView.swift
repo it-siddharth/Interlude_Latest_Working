@@ -123,7 +123,7 @@ struct HomeView: View {
                         .padding(.bottom, 15)
                     
                     // Subtitle - dynamic based on presence
-                    Text(presence.activeUsers.isEmpty ? "WHILE WE WAIT FOR OTHERS, LET'S TAKE A DEEP BREATH." : "THE CANVAS IS NOW BEING SHARED. DRAW TOGETHER.")
+                    Text(presence.activeUsers.isEmpty ? "WHILE WE WAIT FOR OTHERS, WHY NOT DRAW?" : "THE CANVAS IS NOW BEING SHARED. DRAW TOGETHER.")
                         .font(Font.custom("IBMPlexMono-Medium", size: 14))
                         .tracking(0) // 0% letter spacing
                         .foregroundColor(colorTheme.foregroundColor.opacity(0.8))
