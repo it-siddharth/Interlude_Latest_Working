@@ -87,3 +87,4 @@ class CopyManager {
     var tapAndHoldToProceed: String { config.tapAndHoldToProceed }
 }
 
+

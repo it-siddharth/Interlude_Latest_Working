@@ -410,8 +410,7 @@ struct InfoSheetView: View {
         let impact = UIImpactFeedbackGenerator(style: .medium)
         impact.impactOccurred()
         
-        // Use SKStoreReviewController for in-app review prompt
-        // This works regardless of region availability
+        // Request native in-app star rating prompt
         if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
             SKStoreReviewController.requestReview(in: scene)
         }
