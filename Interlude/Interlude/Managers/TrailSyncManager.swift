@@ -227,9 +227,12 @@ class TrailSyncManager {
                 return nil
             }
             
-            // FIX: Filter out stale points (older than trailLifetime)
+            // FIX: Filter out VERY stale points (older than 10 seconds)
             // Prevents ghost collisions from old data in Firebase
-            guard currentTime - t <= trailLifetime else {
+            // NOTE: Use 10 seconds (not trailLifetime=3s) to account for network latency
+            let staleThreshold: TimeInterval = 10.0
+            guard currentTime - t <= staleThreshold else {
+                print("⚠️ DEBUG: Rejected point that is \(currentTime - t) seconds old (threshold: \(staleThreshold)s)")
                 return nil
             }
             
