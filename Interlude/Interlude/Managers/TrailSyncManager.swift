@@ -368,41 +368,34 @@ class TrailSyncManager {
     }
     
     private func cleanupFirebaseTrails(olderThan threshold: TimeInterval) {
-        guard let trailsRef = trailsRef else { return }
+        guard let trailsRef = trailsRef, let userId = userId else { return }
         
+        // SECURITY FIX: Only clean up OWN trails from Firebase
+        // With secure rules, each user can only delete their own data
         let now = Date().timeIntervalSince1970
+        let userTrailRef = trailsRef.child(userId)
         
-        // Query all trails
-        trailsRef.observeSingleEvent(of: .value) { snapshot in
-            guard let trails = snapshot.value as? [String: Any] else { return }
-            
-            var deletedCount = 0
-            
-            for (userId, trailData) in trails {
-                guard let trailDict = trailData as? [String: Any],
-                      let pointsData = trailDict["points"] as? [[String: Any]] else {
-                    continue
-                }
-                
-                // Check if ANY point is fresh
-                let hasFreshPoints = pointsData.contains { dict in
-                    guard let t = dict["t"] as? TimeInterval else { return false }
-                    return now - t <= threshold
-                }
-                
-                // If NO fresh points, delete entire trail for this user
-                if !hasFreshPoints {
-                    trailsRef.child(userId).removeValue { error, _ in
-                        if let error = error {
-                            print("⚠️ Failed to delete stale trail for user \(userId): \(error.localizedDescription)")
-                        }
-                    }
-                    deletedCount += 1
-                }
+        userTrailRef.observeSingleEvent(of: .value) { snapshot in
+            guard let trailData = snapshot.value as? [String: Any],
+                  let pointsData = trailData["points"] as? [[String: Any]] else {
+                return
             }
             
-            if deletedCount > 0 {
-                print("🗑️ FIREBASE CLEANUP: Deleted \(deletedCount) stale trail(s) from Firebase")
+            // Check if ANY point is fresh
+            let hasFreshPoints = pointsData.contains { dict in
+                guard let t = dict["t"] as? TimeInterval else { return false }
+                return now - t <= threshold
+            }
+            
+            // If NO fresh points, delete own trail from Firebase
+            if !hasFreshPoints {
+                userTrailRef.removeValue { error, _ in
+                    if let error = error {
+                        print("⚠️ Failed to delete own stale trail: \(error.localizedDescription)")
+                    } else {
+                        print("🗑️ FIREBASE CLEANUP: Deleted own stale trail from Firebase")
+                    }
+                }
             }
         }
     }
