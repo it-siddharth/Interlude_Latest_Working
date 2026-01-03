@@ -26,8 +26,8 @@ class RemoteConfigManager {
         // Faster fetches for development (no minimum interval)
         settings.minimumFetchInterval = 0
         #else
-        // Production: fetch at most every 12 hours
-        settings.minimumFetchInterval = 43200
+        // Production: fetch at most every 12 hours (temporarily set to 0 for testing)
+        settings.minimumFetchInterval = 0  // TODO: Change back to 43200 after testing
         #endif
         remoteConfig.configSettings = settings
         

@@ -263,8 +263,59 @@ Called from:
 
 ---
 
+## Related Issue: Remote Config Fetch Interval
+
+### Issue Discovered
+While testing the ghost trail fix, discovered that Remote Config copy wasn't updating even though values were correct in Firebase Console.
+
+**Symptom:** Home screen text showing "WnSo" instead of line break, even after updating Remote Config.
+
+**Root Cause:** Production fetch interval was set to 12 hours (43,200 seconds):
+
+```swift
+#else
+// Production: fetch at most every 12 hours
+settings.minimumFetchInterval = 43200
+#endif
+```
+
+This meant the app only checks for Remote Config updates every 12 hours in production builds!
+
+### Fix Applied
+
+**Temporary Fix (for testing):**
+Changed `minimumFetchInterval` to 0 in `RemoteConfigManager.swift`:
+
+```swift
+#else
+// Production: fetch at most every 12 hours (temporarily set to 0 for testing)
+settings.minimumFetchInterval = 0  // TODO: Change back to 3600 after testing
+#endif
+```
+
+**Result:**
+- ✅ App fetches Remote Config on every launch
+- ✅ Copy updates immediately
+- ✅ Text displays correctly with line breaks
+
+**For Production Launch:**
+Change `minimumFetchInterval` to 3600 (1 hour):
+- Allows same-day copy updates
+- Balances flexibility with Firebase efficiency
+- Prevents excessive API calls
+
+### Key Lesson
+Remote Config fetch intervals affect:
+- Development iteration speed
+- Ability to hotfix copy/colors without app updates
+- Firebase API call costs
+
+**Best Practice:** Use different intervals for DEBUG (0) vs RELEASE (3600) builds.
+
+---
+
 **Fixed by:** AI Assistant  
 **Reported by:** Siddharth (Pre-launch testing - nice catch!)  
 **Impact:** Zero delay to launch  
-**Status:** ✅ Resolved
+**Status:** ✅ Resolved (Ghost trails + Remote Config)
 
