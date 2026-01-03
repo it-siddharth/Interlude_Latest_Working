@@ -227,10 +227,11 @@ class TrailSyncManager {
                 return nil
             }
             
-            // FIX: Filter out VERY stale points (older than 10 seconds)
+            // FIX: Filter out VERY stale points (older than 2 minutes)
             // Prevents ghost collisions from old data in Firebase
-            // NOTE: Use 10 seconds (not trailLifetime=3s) to account for network latency
-            let staleThreshold: TimeInterval = 10.0
+            // NOTE: Use 120 seconds (not trailLifetime=3s) to account for network latency
+            // and ensure we only block truly old ghost trails from previous sessions
+            let staleThreshold: TimeInterval = 120.0  // 2 minutes
             guard currentTime - t <= staleThreshold else {
                 print("⚠️ DEBUG: Rejected point that is \(currentTime - t) seconds old (threshold: \(staleThreshold)s)")
                 return nil
