@@ -29,6 +29,7 @@ class TrailSyncManager {
     private var lastBroadcastTime: Date = .distantPast
     private var lastParticleUpdateTime: Date = .distantPast
     private var lastNormalizedPosition: CGPoint? = nil // For interpolation
+    private var cleanupCounter: Int = 0 // Counter for Firebase cleanup (every 10 cleanups)
     
     private let throttleInterval: TimeInterval = 0.05 // 50ms = 20 updates/sec
     private let interpolationThreshold: Double = 0.02 // Normalized distance threshold
@@ -275,7 +276,7 @@ class TrailSyncManager {
             now - point.t > trailLifetime
         }
         
-        // Clean up remote trails
+        // Clean up remote trails (in memory)
         for (userId, points) in remoteTrails {
             let freshPoints = points.filter { point in
                 now - point.t <= trailLifetime
@@ -288,6 +289,14 @@ class TrailSyncManager {
                 remoteTrails[userId] = freshPoints
                 print("🧹 DEBUG: Cleaned \(points.count - freshPoints.count) stale points for user \(userId)")
             }
+        }
+        
+        // FIREBASE CLEANUP: Delete very old trails from Firebase (every 10 cleanups = every 10 seconds)
+        // This prevents accumulation of old data and reduces bandwidth
+        cleanupCounter += 1
+        if cleanupCounter >= 10 {
+            cleanupCounter = 0
+            cleanupFirebaseTrails(olderThan: 120.0) // Delete trails older than 2 minutes
         }
         
         // DEBUG: Log cleanup summary
@@ -354,6 +363,46 @@ class TrailSyncManager {
                 print("⚠️ Failed to clear own trails: \(error.localizedDescription)")
             } else {
                 print("🧹 Cleared own trails from Firebase on app start")
+            }
+        }
+    }
+    
+    private func cleanupFirebaseTrails(olderThan threshold: TimeInterval) {
+        guard let trailsRef = trailsRef else { return }
+        
+        let now = Date().timeIntervalSince1970
+        
+        // Query all trails
+        trailsRef.observeSingleEvent(of: .value) { snapshot in
+            guard let trails = snapshot.value as? [String: Any] else { return }
+            
+            var deletedCount = 0
+            
+            for (userId, trailData) in trails {
+                guard let trailDict = trailData as? [String: Any],
+                      let pointsData = trailDict["points"] as? [[String: Any]] else {
+                    continue
+                }
+                
+                // Check if ANY point is fresh
+                let hasFreshPoints = pointsData.contains { dict in
+                    guard let t = dict["t"] as? TimeInterval else { return false }
+                    return now - t <= threshold
+                }
+                
+                // If NO fresh points, delete entire trail for this user
+                if !hasFreshPoints {
+                    trailsRef.child(userId).removeValue { error, _ in
+                        if let error = error {
+                            print("⚠️ Failed to delete stale trail for user \(userId): \(error.localizedDescription)")
+                        }
+                    }
+                    deletedCount += 1
+                }
+            }
+            
+            if deletedCount > 0 {
+                print("🗑️ FIREBASE CLEANUP: Deleted \(deletedCount) stale trail(s) from Firebase")
             }
         }
     }
