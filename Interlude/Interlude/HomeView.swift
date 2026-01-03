@@ -192,6 +192,9 @@ struct HomeView: View {
         .onDisappear {
             meditativeAudio.stop()
             presence.stopObserving()
+            
+            // Clear own trails from Firebase when leaving app
+            trailSync.stopBroadcastingAndCleanup()
         }
     }
 }

@@ -53,6 +53,11 @@ class TrailSyncManager {
     
     func startBroadcasting(userId: String) {
         self.userId = userId
+        
+        // FIX: Clear any stale trail data from Firebase on app start
+        // Handles crashes and prevents ghost collisions from previous sessions
+        clearOwnTrailsFromFirebase()
+        
         observeRemoteTrails()
         print("✅ Trail sync started for user: \(userId)")
     }
@@ -201,16 +206,31 @@ class TrailSyncManager {
             return
         }
         
+        let currentTime = Date().timeIntervalSince1970
+        
         let points = pointsData.compactMap { dict -> TrailPoint? in
             guard let x = dict["x"] as? Double,
                   let y = dict["y"] as? Double,
                   let t = dict["t"] as? TimeInterval else {
                 return nil
             }
+            
+            // FIX: Filter out stale points (older than trailLifetime)
+            // Prevents ghost collisions from old data in Firebase
+            guard currentTime - t <= trailLifetime else {
+                return nil
+            }
+            
             return TrailPoint(x: x, y: y, t: t)
         }
         
-        print("🎨 Received \(points.count) trail points from user: \(userId)")
+        // Only update if we have fresh points
+        guard !points.isEmpty else {
+            print("⚠️ All points from user \(userId) are stale, ignoring")
+            return
+        }
+        
+        print("🎨 Received \(points.count) fresh trail points from user: \(userId)")
         
         DispatchQueue.main.async {
             self.remoteTrails[userId] = points
@@ -291,6 +311,35 @@ class TrailSyncManager {
         particleBursts.removeAll { !$0.isAlive }
     }
     
+    // MARK: - Firebase Cleanup
+    
+    private func clearOwnTrailsFromFirebase() {
+        guard let userId = userId, let trailsRef = trailsRef else { return }
+        
+        let userTrailRef = trailsRef.child(userId)
+        userTrailRef.removeValue { error, _ in
+            if let error = error {
+                print("⚠️ Failed to clear own trails: \(error.localizedDescription)")
+            } else {
+                print("🧹 Cleared own trails from Firebase on app start")
+            }
+        }
+    }
+    
+    func stopBroadcastingAndCleanup() {
+        guard let userId = userId, let trailsRef = trailsRef else { return }
+        
+        // Clear own trails from Firebase when user disconnects
+        let userTrailRef = trailsRef.child(userId)
+        userTrailRef.removeValue { error, _ in
+            if let error = error {
+                print("⚠️ Failed to clear trails on disconnect: \(error.localizedDescription)")
+            } else {
+                print("🧹 Cleared own trails from Firebase on disconnect")
+            }
+        }
+    }
+    
     // MARK: - Cleanup
     
     deinit {
@@ -298,6 +347,10 @@ class TrailSyncManager {
         cleanupTimer?.invalidate()
         particleUpdateTimer?.invalidate()
         trailsRef?.removeAllObservers()
+        
+        // Clean up Firebase data when manager is deallocated
+        stopBroadcastingAndCleanup()
+        
         print("🔌 Trail sync disconnected")
     }
 }
