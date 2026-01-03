@@ -143,12 +143,17 @@ class FirebaseManager {
     private func setupConnectionMonitoring() {
         connectedRef.observe(.value) { [weak self] snapshot in
             guard let connected = snapshot.value as? Bool else { return }
+            
+            // DEBUG: Add timestamp for connection tracking
+            let timestamp = Date().timeIntervalSince1970
+            let timeStr = Date().description
+            
             DispatchQueue.main.async {
                 self?.isConnected = connected
                 if connected {
-                    print("🟢 Firebase connection established")
+                    print("🟢 Firebase connection established at \(timestamp) (\(timeStr))")
                 } else {
-                    print("🔴 Firebase connection lost")
+                    print("🔴 Firebase connection lost at \(timestamp) (\(timeStr))")
                 }
             }
         }

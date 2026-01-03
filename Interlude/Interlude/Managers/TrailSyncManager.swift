@@ -54,6 +54,10 @@ class TrailSyncManager {
     func startBroadcasting(userId: String) {
         self.userId = userId
         
+        // DEBUG: Track when broadcasting starts
+        let startTime = Date().timeIntervalSince1970
+        print("🚀 DEBUG: Starting broadcasting at \(startTime) for user: \(userId)")
+        
         // FIX: Clear any stale trail data from Firebase on app start
         // Handles crashes and prevents ghost collisions from previous sessions
         clearOwnTrailsFromFirebase()
@@ -175,17 +179,25 @@ class TrailSyncManager {
     private func observeRemoteTrails() {
         guard let trailsRef = trailsRef else { return }
         
+        print("👀 DEBUG: Setting up remote trail observers")
+        
         trailsRef.observe(.childAdded) { [weak self] snapshot in
+            let timestamp = Date().timeIntervalSince1970
+            print("➕ DEBUG: childAdded event at \(timestamp) for user: \(snapshot.key)")
             self?.handleTrailUpdate(snapshot: snapshot)
         }
         
         trailsRef.observe(.childChanged) { [weak self] snapshot in
+            let timestamp = Date().timeIntervalSince1970
+            print("🔄 DEBUG: childChanged event at \(timestamp) for user: \(snapshot.key)")
             self?.handleTrailUpdate(snapshot: snapshot)
         }
         
         trailsRef.observe(.childRemoved) { [weak self] snapshot in
             guard let self = self else { return }
             let userId = snapshot.key
+            let timestamp = Date().timeIntervalSince1970
+            print("➖ DEBUG: childRemoved event at \(timestamp) for user: \(userId)")
             DispatchQueue.main.async {
                 self.remoteTrails.removeValue(forKey: userId)
             }
@@ -249,6 +261,11 @@ class TrailSyncManager {
     private func cleanupStaleTrails() {
         let now = Date().timeIntervalSince1970
         
+        // DEBUG: Track cleanup activity
+        let localBefore = localTrailBuffer.count
+        let remoteBefore = remoteTrails.count
+        let remotePointsBefore = remoteTrails.values.reduce(0) { $0 + $1.count }
+        
         // Clean up local buffer
         localTrailBuffer.removeAll { point in
             now - point.t > trailLifetime
@@ -262,9 +279,20 @@ class TrailSyncManager {
             
             if freshPoints.isEmpty {
                 remoteTrails.removeValue(forKey: userId)
+                print("🧹 DEBUG: Removed all trails for user \(userId) (stale)")
             } else if freshPoints.count != points.count {
                 remoteTrails[userId] = freshPoints
+                print("🧹 DEBUG: Cleaned \(points.count - freshPoints.count) stale points for user \(userId)")
             }
+        }
+        
+        // DEBUG: Log cleanup summary
+        let localAfter = localTrailBuffer.count
+        let remoteAfter = remoteTrails.count
+        let remotePointsAfter = remoteTrails.values.reduce(0) { $0 + $1.count }
+        
+        if localBefore != localAfter || remoteBefore != remoteAfter || remotePointsBefore != remotePointsAfter {
+            print("🧹 Cleanup: Local \(localBefore)→\(localAfter), Remote users \(remoteBefore)→\(remoteAfter), Remote points \(remotePointsBefore)→\(remotePointsAfter)")
         }
     }
     
