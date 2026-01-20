@@ -70,9 +70,9 @@ struct UnifiedPlaygroundView: View {
     @State private var showTestOnboarding: Bool = false
     
     // Section Expansion State
-    @State private var gradientExpanded: Bool = true
+    @State private var gradientExpanded: Bool = false
     @State private var colorsExpanded: Bool = false
-    @State private var effectsExpanded: Bool = false
+    @State private var effectsExpanded: Bool = true  // Default expanded for easy effect switching
     @State private var trailsExpanded: Bool = false
     @State private var audioExpanded: Bool = false
     @State private var devToolsExpanded: Bool = false
@@ -246,6 +246,25 @@ struct UnifiedPlaygroundView: View {
                             }
                             .pickerStyle(.menu)
                             .tint(.white)
+                        }
+                        
+                        // Clear trails button
+                        Button(action: {
+                            trails.removeAll()
+                        }) {
+                            HStack {
+                                Image(systemName: "trash")
+                                    .foregroundColor(.white.opacity(0.7))
+                                    .font(.system(size: 14))
+                                Text("Clear Trails")
+                                    .foregroundColor(.white)
+                                    .font(.system(size: 14))
+                                Spacer()
+                                Text("\(trails.count)")
+                                    .foregroundColor(.white.opacity(0.5))
+                                    .font(.system(size: 12))
+                            }
+                            .padding(.vertical, 6)
                         }
                         
                         // Smooth trails toggle
@@ -926,24 +945,25 @@ struct CollapsibleSection<Content: View>: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            Button(action: {
+            // Header row - tappable to expand/collapse
+            HStack {
+                Image(systemName: icon)
+                    .foregroundColor(foregroundColor.opacity(0.7))
+                    .frame(width: 24)
+                Text(title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(foregroundColor)
+                Spacer()
+                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                    .foregroundColor(foregroundColor.opacity(0.5))
+                    .font(.system(size: 12))
+            }
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+            .onTapGesture {
                 withAnimation(.spring(response: 0.3)) {
                     isExpanded.toggle()
                 }
-            }) {
-                HStack {
-                    Image(systemName: icon)
-                        .foregroundColor(foregroundColor.opacity(0.7))
-                        .frame(width: 24)
-                    Text(title)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(foregroundColor)
-                    Spacer()
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .foregroundColor(foregroundColor.opacity(0.5))
-                        .font(.system(size: 12))
-                }
-                .padding(.vertical, 12)
             }
             
             if isExpanded {
