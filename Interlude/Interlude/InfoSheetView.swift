@@ -21,22 +21,8 @@ struct InfoSheetView: View {
     private let copy = CopyManager.shared
     
     #if DEBUG
-    @State private var showSettings = false
     @State private var showResetConfirmation = false
-    @State private var showPlayground = false
-    
-    // For SettingsView bindings (dev only)
-    @Binding var speed: CGFloat
-    @Binding var intensity: CGFloat
-    @Binding var scale: CGFloat
-    @Binding var softness: CGFloat
-    @Binding var noiseIntensity: CGFloat
-    @Binding var enableTrails: Bool
-    @Binding var trailSize: CGFloat
-    @Binding var trailBlur: CGFloat
-    @Binding var trailColorMode: Int
-    @Binding var trailBaseColor: Color
-    @Binding var trailSecondaryColor: Color
+    @State private var showUnifiedPlayground = false
     #endif
     
     var body: some View {
@@ -180,54 +166,9 @@ struct InfoSheetView: View {
                         .padding(.horizontal, 30)
                         
                         #if DEBUG
-                        // Settings button (dev only)
+                        // Unified Playground button (dev only)
                         Button(action: {
-                            showSettings = true
-                        }) {
-                            ZStack(alignment: .leading) {
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color.black.opacity(0.9))
-                                
-                                HStack(spacing: 16) {
-                                    // Gear icon with circular background
-                                    ZStack {
-                                        Circle()
-                                            .fill(Color.white.opacity(0.2))
-                                            .frame(width: 42, height: 42)
-                                        
-                                        Image(systemName: "gearshape.fill")
-                                            .font(.system(size: 18))
-                                            .foregroundColor(.white)
-                                    }
-                                    
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text("SETTINGS")
-                                            .font(Font.custom("IBMPlexMono-Medium", size: 14))
-                                            .foregroundColor(.white)
-                                            .multilineTextAlignment(.leading)
-                                        
-                                        Text("CUSTOMIZE YOUR\nEXPERIENCE.")
-                                            .font(Font.custom("IBMPlexMono-Medium", size: 11))
-                                            .foregroundColor(.white.opacity(0.8))
-                                            .lineSpacing(2)
-                                            .multilineTextAlignment(.leading)
-                                    }
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "arrow.right")
-                                        .font(.system(size: 18, weight: .medium))
-                                        .foregroundColor(.white)
-                                }
-                                .padding(.horizontal, 24)
-                                .padding(.vertical, 28)
-                            }
-                        }
-                        .padding(.horizontal, 30)
-                        
-                        // Effects Playground button (dev only)
-                        Button(action: {
-                            showPlayground = true
+                            showUnifiedPlayground = true
                         }) {
                             ZStack(alignment: .leading) {
                                 RoundedRectangle(cornerRadius: 12)
@@ -245,12 +186,12 @@ struct InfoSheetView: View {
                                     }
                                     
                                     VStack(alignment: .leading, spacing: 6) {
-                                        Text("EFFECTS PLAYGROUND")
+                                        Text("UNIFIED PLAYGROUND")
                                             .font(Font.custom("IBMPlexMono-Medium", size: 14))
                                             .foregroundColor(.white)
                                             .multilineTextAlignment(.leading)
                                         
-                                        Text("TEST TRAIL EFFECTS\n& INTERPOLATION.")
+                                        Text("COLORS, EFFECTS,\nAUDIO & DEV TOOLS.")
                                             .font(Font.custom("IBMPlexMono-Medium", size: 11))
                                             .foregroundColor(.white.opacity(0.8))
                                             .lineSpacing(2)
@@ -344,24 +285,8 @@ struct InfoSheetView: View {
             }
         }
         #if DEBUG
-        .sheet(isPresented: $showSettings) {
-            SettingsView(
-                colorTheme: colorTheme,
-                speed: $speed,
-                intensity: $intensity,
-                scale: $scale,
-                softness: $softness,
-                noiseIntensity: $noiseIntensity,
-                enableTrails: $enableTrails,
-                trailSize: $trailSize,
-                trailBlur: $trailBlur,
-                trailColorMode: $trailColorMode,
-                trailBaseColor: $trailBaseColor,
-                trailSecondaryColor: $trailSecondaryColor
-            )
-        }
-        .fullScreenCover(isPresented: $showPlayground) {
-            EffectsPlaygroundView()
+        .fullScreenCover(isPresented: $showUnifiedPlayground) {
+            UnifiedPlaygroundView()
         }
         .alert("Reset Onboarding?", isPresented: $showResetConfirmation) {
             Button("Cancel", role: .cancel) { }
@@ -418,25 +343,8 @@ struct InfoSheetView: View {
 }
 
 #Preview {
-    #if DEBUG
-    InfoSheetView(
-        colorTheme: ColorThemeManager(),
-        speed: .constant(1.0),
-        intensity: .constant(1.0),
-        scale: .constant(1.0),
-        softness: .constant(0.5),
-        noiseIntensity: .constant(0.15),
-        enableTrails: .constant(true),
-        trailSize: .constant(60.0),
-        trailBlur: .constant(15.0),
-        trailColorMode: .constant(0),
-        trailBaseColor: .constant(.pink),
-        trailSecondaryColor: .constant(.blue)
-    )
-    #else
     InfoSheetView(
         colorTheme: ColorThemeManager()
     )
-    #endif
 }
 

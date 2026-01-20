@@ -31,11 +31,6 @@ struct MeshGradientView: View {
     // UI
     @Binding var showSettings: Bool
     
-    #if DEBUG
-    @State private var showPlayground: Bool = false
-    @State private var showTestOnboarding: Bool = false
-    #endif
-    
     // Control whether to show noise layer and trails
     var showNoise: Bool = true
     var allowDrawing: Bool = true
@@ -122,34 +117,6 @@ struct MeshGradientView: View {
         .onAppear {
             startTime = Date()
         }
-        #if DEBUG
-        .sheet(isPresented: $showSettings) {
-            SettingsView(
-                colorTheme: colorTheme,
-                speed: $speed,
-                intensity: $intensity,
-                scale: $scale,
-                softness: $softness,
-                noiseIntensity: $noiseIntensity,
-                enableTrails: $enableTrails,
-                trailSize: $trailSize,
-                trailBlur: $trailBlur,
-                trailColorMode: $trailColorMode,
-                trailBaseColor: $trailBaseColor,
-                trailSecondaryColor: $trailSecondaryColor
-            )
-        }
-        .sheet(isPresented: $showPlayground) {
-            EffectsPlaygroundView()
-        }
-        .fullScreenCover(isPresented: $showTestOnboarding) {
-            OnboardingView()
-                .onDisappear {
-                    // Restore completed state after testing
-                    OnboardingManager.shared.completeOnboarding()
-                }
-        }
-        #endif
     }
     
     // MARK: - Trail Helper Functions

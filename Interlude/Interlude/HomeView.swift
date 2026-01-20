@@ -22,19 +22,6 @@ struct HomeView: View {
     
     #if DEBUG
     @State private var showSettings = false
-    
-    // Settings state for InfoSheetView/SettingsView (dev only)
-    @State private var speed: CGFloat = 1.0
-    @State private var intensity: CGFloat = 1.0
-    @State private var scale: CGFloat = 1.0
-    @State private var softness: CGFloat = 0.5
-    @State private var noiseIntensity: CGFloat = 0.12
-    @State private var enableTrails: Bool = true
-    @State private var trailSize: CGFloat = 60.0
-    @State private var trailBlur: CGFloat = 15.0
-    @State private var trailColorMode: Int = 0
-    @State private var trailBaseColor: Color = Color(red: 1.0, green: 0.3, blue: 0.8)
-    @State private var trailSecondaryColor: Color = Color(red: 0.3, green: 0.8, blue: 1.0)
     #endif
     
     var body: some View {
@@ -152,30 +139,11 @@ struct HomeView: View {
             }
         }
         .sheet(isPresented: $showInfoSheet) {
-            #if DEBUG
-            InfoSheetView(
-                colorTheme: colorTheme,
-                speed: $speed,
-                intensity: $intensity,
-                scale: $scale,
-                softness: $softness,
-                noiseIntensity: $noiseIntensity,
-                enableTrails: $enableTrails,
-                trailSize: $trailSize,
-                trailBlur: $trailBlur,
-                trailColorMode: $trailColorMode,
-                trailBaseColor: $trailBaseColor,
-                trailSecondaryColor: $trailSecondaryColor
-            )
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
-            #else
             InfoSheetView(
                 colorTheme: colorTheme
             )
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-            #endif
         }
         .onAppear {
             // Configure meditative audio for binaural meditation mode
